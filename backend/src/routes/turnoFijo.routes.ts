@@ -4,7 +4,8 @@ import { authAny } from '../middlewares/authAny.js';
 import { validate } from '../middlewares/validate.js';
 import { turnoFijoService } from '../services/turnoFijo.service.js';
 import { crearTurnoFijoSchema, editarTurnoFijoSchema, excepcionSchema, idFijoParamSchema, liberarFijoSchema, materializarFijoSchema, misFijosSchema, disponibilidadFijoSchema } from '../validators/turnoFijo.schema.js';
-import { crearCobroSchema } from '../validators/cobro.schema.js';
+import { crearCobroSchema, semanasSchema, montoSemanaSchema, cobroSemanaFijoSchema } from '../validators/cobro.schema.js';
+import { turnoFijoSemanasService } from '../services/turnoFijo.semanas.js';
 import { auditService } from '../services/audit.service.js';
 import { prisma } from '../db/prisma.js';
 import { disponibilidadFijoService } from '../services/disponibilidadFijo.service.js';
@@ -51,6 +52,27 @@ turnoFijoRoutes.post('/:id/cobros', authJwt, validate(crearCobroSchema), async (
     const adminId = req.principal?.kind === 'admin' ? req.principal.adminId : null;
     const r = await turnoFijoService.registrarCobro(String(req.params.id), (req as any).valid.body, adminId);
     await auditService.log(req, { accion: 'CREAR', entidad: 'Cobro', entidadId: r.cobro.id, descripcion: `Registró un pago de $${r.cobro.monto} del abono de un turno fijo` });
+    res.status(201).json(r);
+  } catch (e) { next(e); }
+});
+// Cobro por semana (un fijo sin abono): monto y pago de cada fecha. Solo staff. Anular un pago usa DELETE /cobros/:id.
+turnoFijoRoutes.get('/:id/semanas', authJwt, validate(semanasSchema), async (req, res, next) => {
+  try { res.json(await turnoFijoSemanasService.semanas(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+turnoFijoRoutes.put('/:id/semanas/:fecha', authJwt, validate(montoSemanaSchema), async (req, res, next) => {
+  try {
+    const { id, fecha } = (req as any).valid.params;
+    const r = await turnoFijoSemanasService.fijarMonto(id, fecha, (req as any).valid.body.monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'TurnoFijo', entidadId: id, descripcion: 'Puso $' + r.monto + ' a la semana del ' + fecha + ' de un turno fijo' });
+    res.json(r);
+  } catch (e) { next(e); }
+});
+turnoFijoRoutes.post('/:id/semanas/:fecha/cobros', authJwt, validate(cobroSemanaFijoSchema), async (req, res, next) => {
+  try {
+    const { id, fecha } = (req as any).valid.params;
+    const adminId = req.principal?.kind === 'admin' ? req.principal.adminId : null;
+    const r = await turnoFijoSemanasService.cobrar(id, fecha, (req as any).valid.body, adminId);
+    await auditService.log(req, { accion: 'CREAR', entidad: 'Cobro', entidadId: r.cobro.id, descripcion: 'Registró un pago de $' + r.cobro.monto + ' de la semana del ' + fecha + ' de un turno fijo' });
     res.status(201).json(r);
   } catch (e) { next(e); }
 });

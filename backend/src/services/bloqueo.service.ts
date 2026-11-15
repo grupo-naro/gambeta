@@ -2,7 +2,8 @@ import { prisma } from '../db/prisma.js';
 import { BadRequest, BusinessRule, Conflict, NotFound } from '../utils/errors.js';
 import { ocupacionService } from './ocupacion.service.js';
 import { sheetsSync } from './sheets/sheetsSync.service.js';
-import { dayOfWeekInTz, minutoDeJornada, hhmmAMin, cierreMin, hoyEnTz } from '../utils/tz.js';
+import { dayOfWeekInTz, minutoDeJornada, hhmmAMin, cierreMin, hoyEnTz, sumarDias } from '../utils/tz.js';
+import { vigenteEn } from './turnoFijo.vigencia.js';
 import { getEnv } from '../config/env.js';
 import { configService } from './config.service.js';
 import { cobroRepo } from '../repositories/cobro.repo.js';
@@ -35,6 +36,19 @@ function assertMes(b: BloqueoMes, mes: string | undefined): string {
   if (!mes) throw BusinessRule('Indicá el mes: el valor de un entrenamiento recurrente es mensual');
   if (!mesEnPeriodo(b, mes)) throw BusinessRule('Ese mes está fuera del período del entrenamiento');
   return mes;
+}
+
+/**
+ * Los bloqueos recurrentes que no son entrenamiento (ej. cancha abierta) cobran POR SEMANA: cada
+ * fecha tiene su monto y sus pagos. El entrenamiento (la academia) sigue con su valor mensual.
+ */
+const esSemanal = (b: { recurrente: boolean; motivo: string }) => b.recurrente && b.motivo !== 'ENTRENAMIENTO';
+const MAX_DIAS_SEMANAS = 366;
+
+/** La fecha ('YYYY-MM-DD') tiene que ser del dia de la semana del bloqueo y caer dentro de su periodo. */
+function assertSemana(b: { diaSemana: number | null; vigenciaDesde: Date | null; vigenciaHasta: Date | null }, fecha: string) {
+  if (dayOfWeekInTz(fecha, getEnv().TZ_NEGOCIO) !== b.diaSemana) throw BusinessRule('Esa fecha no cae en el día de la semana del bloqueo');
+  if (!vigenteEn(b, fecha)) throw BusinessRule('Esa fecha está fuera del período del bloqueo');
 }
 
 export const bloqueoService = {
@@ -180,9 +194,26 @@ export const bloqueoService = {
     };
   },
   /** Otro pago del evento (el saldo el día del cumpleaños) o de un mes de un entrenamiento. No puede superar lo que falta. */
-  async registrarCobro(id: string, input: { monto: number; medio: 'EFECTIVO' | 'TRANSFERENCIA'; mes?: string }, adminId: string | null) {
+  async registrarCobro(id: string, input: { monto: number; medio: 'EFECTIVO' | 'TRANSFERENCIA'; mes?: string; fecha?: string }, adminId: string | null) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });
     if (!b) throw NotFound('Bloqueo', id);
+    // Un recurrente que no es entrenamiento (cancha abierta, etc.) cobra por semana: el pago es de una fecha.
+    if (esSemanal(b)) {
+      if (!input.fecha) throw BusinessRule('Indicá la semana (la fecha) que se está pagando');
+      assertSemana(b, input.fecha);
+      const semana = await prisma.bloqueoSemana.findUnique({ where: { bloqueoId_fecha: { bloqueoId: id, fecha: new Date(input.fecha + 'T00:00:00.000Z') } } });
+      if (!semana || Number(semana.monto) <= 0) throw BusinessRule('Poné primero el monto de esa semana');
+      const yaPagadoSemana = (await cobroRepo.sumByBloqueoPorFecha(id)).get(input.fecha) ?? 0;
+      const saldoSemana = Math.max(0, Number(semana.monto) - yaPagadoSemana);
+      if (input.monto > saldoSemana) throw BusinessRule(saldoSemana === 0 ? 'La semana ya está pago por completo' : `El pago supera el saldo: faltan ${plata(saldoSemana)}`);
+      const adminOk = adminId ? !!(await adminUserRepo.findById(adminId)) : false;
+      const c = await cobroRepo.create({
+        bloqueoId: id, bloqueoFecha: new Date(input.fecha + 'T00:00:00.000Z'),
+        monto: input.monto, medio: input.medio, origen: 'EVENTO', registradoPorId: adminOk ? adminId : null,
+      });
+      const pagadoSemana = yaPagadoSemana + input.monto;
+      return { cobro: { id: c.id, monto: Number(c.monto), medio: c.medio }, pagado: pagadoSemana, saldo: Math.max(0, Number(semana.monto) - pagadoSemana) };
+    }
     if (b.valor == null) throw BusinessRule('Este bloqueo no tiene valor: no hay nada que cobrar');
     const mes = b.recurrente ? assertMes(b, input.mes) : undefined;
     const yaPagado = mes ? ((await cobroRepo.sumByBloqueoPorMes(id)).get(mes) ?? 0) : ((await cobroRepo.sumByBloqueos([id])).get(id) ?? 0);
@@ -220,6 +251,58 @@ export const bloqueoService = {
       meses.push({ mes: m, pagado, saldo: valor == null ? 0 : Math.max(0, valor - pagado) });
     }
     return { valor, meses };
+  },
+  /**
+   * Las semanas de un bloqueo recurrente (que no es entrenamiento): cada fecha de su dia de la semana
+   * dentro del periodo, con su monto (null si todavia no se puso), lo pagado y lo que falta. Por
+   * defecto, 4 semanas atras y 4 adelante.
+   */
+  async semanas(id: string, rango: { desde?: string; hasta?: string } = {}) {
+    const b = await prisma.bloqueo.findUnique({ where: { id }, include: { excepciones: true } });
+    if (!b) throw NotFound('Bloqueo', id);
+    if (!b.recurrente) throw BusinessRule('Solo los bloqueos recurrentes tienen semanas');
+    if (!esSemanal(b)) throw BusinessRule('Las clases de entrenamiento se cobran por mes, no por semana');
+    const tz = getEnv().TZ_NEGOCIO;
+    const hoy = hoyEnTz(tz);
+    const desde = rango.desde ?? sumarDias(hoy, -28);
+    const hasta = rango.hasta ?? sumarDias(hoy, 28);
+    if (desde > hasta) throw BadRequest('El rango está invertido');
+    if (sumarDias(desde, MAX_DIAS_SEMANAS) < hasta) throw BadRequest('El rango es demasiado largo (máximo un año)');
+
+    const [montos, cobros] = await Promise.all([
+      prisma.bloqueoSemana.findMany({ where: { bloqueoId: id, fecha: { gte: new Date(desde + 'T00:00:00.000Z'), lte: new Date(hasta + 'T00:00:00.000Z') } } }),
+      cobroRepo.listByBloqueoFechas(id, desde, hasta),
+    ]);
+    const montoDe = new Map(montos.map((m) => [ymdDe(m.fecha), Number(m.monto)]));
+    const liberadas = new Set(b.excepciones.map((e) => ymdDe(e.fecha)));
+    const semanas = [];
+    for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
+      if (dayOfWeekInTz(f, tz) !== b.diaSemana || !vigenteEn(b, f)) continue;
+      const delDia = cobros.filter((c) => c.bloqueoFecha && ymdDe(c.bloqueoFecha) === f);
+      const pagado = delDia.reduce((acc, c) => acc + Number(c.monto), 0);
+      const monto = montoDe.get(f) ?? null;
+      semanas.push({
+        fecha: f, liberada: liberadas.has(f), monto, pagado,
+        saldo: monto == null ? 0 : Math.max(0, monto - pagado),
+        cobros: delDia.map((c) => ({ id: c.id, monto: Number(c.monto), medio: c.medio })),
+      });
+    }
+    return { semanas };
+  },
+  /** El monto de una semana (una fecha) de un bloqueo recurrente. No puede quedar por debajo de lo ya cobrado esa semana. */
+  async fijarMontoSemana(id: string, fecha: string, monto: number) {
+    const b = await prisma.bloqueo.findUnique({ where: { id } });
+    if (!b) throw NotFound('Bloqueo', id);
+    if (!esSemanal(b)) throw BusinessRule('Solo los bloqueos recurrentes que no son entrenamiento cobran por semana');
+    assertSemana(b, fecha);
+    const cobrado = (await cobroRepo.sumByBloqueoPorFecha(id)).get(fecha) ?? 0;
+    if (monto < cobrado) throw BusinessRule(`El monto no puede ser menor a lo ya cobrado esa semana (${plata(cobrado)})`);
+    const f = new Date(fecha + 'T00:00:00.000Z');
+    const s = await prisma.bloqueoSemana.upsert({
+      where: { bloqueoId_fecha: { bloqueoId: id, fecha: f } },
+      create: { bloqueoId: id, fecha: f, monto }, update: { monto },
+    });
+    return { fecha, monto: Number(s.monto) };
   },
   async agregarExcepcion(id: string, fecha: string) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });

@@ -175,6 +175,9 @@ model Bloqueo {
   canchaId      String
   cancha        Cancha             @relation(fields: [canchaId], references: [id])
   excepciones   BloqueoExcepcion[]
+  /// Monto de cada semana de un bloqueo recurrente que no es entrenamiento (ej. cancha abierta, que
+  /// se paga distinto cada semana). Una fila por fecha; sin fila, esa semana todavía no tiene monto.
+  semanas       BloqueoSemana[]
   motivo        MotivoBloqueo
   recurrente    Boolean            @default(false)
   diaSemana     Int?
@@ -192,6 +195,16 @@ model Bloqueo {
   creadoEn      DateTime           @default(now())
 
   @@index([canchaId])
+}
+
+model BloqueoSemana {
+  id        String   @id @default(cuid())
+  bloqueoId String
+  bloqueo   Bloqueo  @relation(fields: [bloqueoId], references: [id], onDelete: Cascade)
+  fecha     DateTime @db.Date
+  monto     Decimal  @db.Decimal(10, 2)
+
+  @@unique([bloqueoId, fecha])
 }
 
 model BloqueoExcepcion {
@@ -387,6 +400,8 @@ model Cobro {
   bloqueo         Bloqueo?     @relation(fields: [bloqueoId], references: [id], onDelete: SetNull)
   /// Mes (primer día) de un entrenamiento recurrente que paga este cobro. null en los eventos puntuales.
   bloqueoMes      DateTime?    @db.Date
+  /// Fecha de la semana que paga este cobro, en un bloqueo recurrente que no es entrenamiento. null en el resto.
+  bloqueoFecha    DateTime?    @db.Date
   monto           Decimal      @db.Decimal(10, 2)
   medio           MedioPago
   origen          String       @default("MANUAL")

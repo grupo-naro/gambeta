@@ -28,6 +28,17 @@ export const cobroRepo = {
     const rows = await prisma.cobro.groupBy({ by: ['bloqueoMes'], where: { bloqueoId, bloqueoMes: { not: null } }, _sum: { monto: true } });
     return new Map(rows.map((r) => [(r.bloqueoMes as Date).toISOString().slice(0, 7), Number(r._sum.monto ?? 0)]));
   },
+  /** Los cobros de las semanas de un bloqueo recurrente (por la fecha que pagan) entre dos fechas, inclusive. */
+  listByBloqueoFechas: (bloqueoId: string, desde: string, hasta: string) =>
+    prisma.cobro.findMany({
+      where: { bloqueoId, bloqueoFecha: { gte: new Date(desde + 'T00:00:00.000Z'), lte: new Date(hasta + 'T00:00:00.000Z') } },
+      orderBy: { creadoEn: 'asc' },
+    }),
+  /** Lo cobrado de cada semana ('YYYY-MM-DD' -> monto) de un bloqueo recurrente. */
+  sumByBloqueoPorFecha: async (bloqueoId: string) => {
+    const rows = await prisma.cobro.groupBy({ by: ['bloqueoFecha'], where: { bloqueoId, bloqueoFecha: { not: null } }, _sum: { monto: true } });
+    return new Map(rows.map((r) => [(r.bloqueoFecha as Date).toISOString().slice(0, 10), Number(r._sum.monto ?? 0)]));
+  },
   sumByBloqueos: async (ids: string[]) => {
     if (ids.length === 0) return new Map<string, number>();
     const rows = await prisma.cobro.groupBy({ by: ['bloqueoId'], where: { bloqueoId: { in: ids } }, _sum: { monto: true } });

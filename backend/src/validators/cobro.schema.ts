@@ -15,7 +15,8 @@ export const crearCobroSchema = z.object({
 // Cobros de un bloqueo. En un entrenamiento recurrente cada cobro es de un mes ('YYYY-MM').
 const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes inválido (YYYY-MM)');
 export const crearCobroBloqueoSchema = z.object({
-  body: z.object({ monto: z.number().positive(), medio: z.enum(['EFECTIVO', 'TRANSFERENCIA']), mes: ym.optional() }),
+  // `mes`: un mes de un entrenamiento (la academia). `fecha`: una semana de un bloqueo recurrente que no lo es.
+  body: z.object({ monto: z.number().positive(), medio: z.enum(['EFECTIVO', 'TRANSFERENCIA']), mes: ym.optional(), fecha: ymd.optional() }),
   query: empty,
   params: z.object({ id: z.string().min(1) }),
 });
@@ -34,4 +35,21 @@ export const cajaSchema = z.object({
   query: z.object({ desde: ymd.optional(), hasta: ymd.optional() }),
   body: z.unknown(),
   params: empty,
+});
+
+// Semanas de un bloqueo recurrente o de un turno fijo: el periodo a mirar y el monto de una semana.
+export const semanasSchema = z.object({
+  body: z.unknown(),
+  query: z.object({ desde: ymd.optional(), hasta: ymd.optional() }),
+  params: z.object({ id: z.string().min(1) }),
+});
+export const montoSemanaSchema = z.object({
+  body: z.object({ monto: z.number().nonnegative().max(99999999.99) }),
+  query: empty,
+  params: z.object({ id: z.string().min(1), fecha: ymd }),
+});
+export const cobroSemanaFijoSchema = z.object({
+  body: z.object({ monto: z.number().positive(), medio: z.enum(['EFECTIVO', 'TRANSFERENCIA']) }),
+  query: empty,
+  params: z.object({ id: z.string().min(1), fecha: ymd }),
 });

@@ -45,6 +45,7 @@ export async function resetTables(): Promise<void> {
     p.suscripcion.deleteMany(),
     p.turnoFijoExcepcion.deleteMany(),
     p.turnoFijo.deleteMany(),
+    p.bloqueoSemana.deleteMany(),
     p.bloqueo.deleteMany(),
     p.canchaSector.deleteMany(),
     p.horarioDisponible.deleteMany(),

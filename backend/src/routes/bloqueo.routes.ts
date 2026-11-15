@@ -4,7 +4,7 @@ import { requireRole } from '../middlewares/requireRole.js';
 import { validate } from '../middlewares/validate.js';
 import { bloqueoService } from '../services/bloqueo.service.js';
 import { crearBloqueoSchema, editarBloqueoSchema, idBloqueoParamSchema, excepcionBloqueoSchema } from '../validators/bloqueo.schema.js';
-import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema } from '../validators/cobro.schema.js';
+import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema, semanasSchema, montoSemanaSchema } from '../validators/cobro.schema.js';
 import { auditService } from '../services/audit.service.js';
 
 export const bloqueoRoutes = Router();
@@ -34,6 +34,18 @@ bloqueoRoutes.get('/:id/cobros', authJwt, validate(cobrosBloqueoSchema), async (
 // Meses de un entrenamiento recurrente (con lo cobrado de cada uno) para elegir cuál cobrar.
 bloqueoRoutes.get('/:id/meses', authJwt, validate(mesesBloqueoSchema), async (req, res, next) => {
   try { res.json(await bloqueoService.meses(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+// Semanas de un bloqueo recurrente que no es entrenamiento (ej. cancha abierta): monto y pago de cada fecha.
+bloqueoRoutes.get('/:id/semanas', authJwt, validate(semanasSchema), async (req, res, next) => {
+  try { res.json(await bloqueoService.semanas(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+bloqueoRoutes.put('/:id/semanas/:fecha', authJwt, validate(montoSemanaSchema), async (req, res, next) => {
+  try {
+    const { id, fecha } = (req as any).valid.params;
+    const r = await bloqueoService.fijarMontoSemana(id, fecha, (req as any).valid.body.monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'Bloqueo', entidadId: id, descripcion: 'Puso $' + r.monto + ' a la semana del ' + fecha + ' de un bloqueo' });
+    res.json(r);
+  } catch (e) { next(e); }
 });
 bloqueoRoutes.post('/:id/cobros', authJwt, validate(crearCobroBloqueoSchema), async (req, res, next) => {
   try {

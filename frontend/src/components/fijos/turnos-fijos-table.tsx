@@ -11,6 +11,7 @@ import type { Cancha, TurnoFijo } from '@/lib/types';
 import { TurnoFijoDialog } from './turno-fijo-dialog';
 import { ExcepcionDialog } from './excepcion-dialog';
 import { CobrosDialog } from '@/components/reservas/cobros-dialog';
+import { SemanasDialog } from '@/components/semanas/semanas-dialog';
 import { EditarTurnoFijoDialog } from './editar-turno-fijo-dialog';
 import { eliminarTurnoFijo, desactivarTurnoFijo } from '@/lib/fijos-actions';
 import { hoyAR } from '@/lib/fecha';
@@ -55,6 +56,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
   const [seleccion, setSeleccion] = useState<TurnoFijo | null>(null);
   const [cobrosFijoId, setCobrosFijoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<TurnoFijo | null>(null);
+  const [semanasDe, setSemanasDe] = useState<TurnoFijo | null>(null);
   const [pending, start] = useTransition();
   const confirm = useConfirm();
 
@@ -144,8 +146,10 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
               )}
             </SheetHeader>
             <div className="flex flex-col gap-2">
-              {seleccion.montoAbono != null && (
+              {seleccion.montoAbono != null ? (
                 <Button className="h-11 w-full" disabled={pending} onClick={() => { setCobrosFijoId(seleccion.id); setSeleccion(null); }}>Cobros del abono</Button>
+              ) : (
+                <Button className="h-11 w-full" disabled={pending} onClick={() => { setSemanasDe(seleccion); setSeleccion(null); }}>Cobro por semana</Button>
               )}
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditando(seleccion); setSeleccion(null); }}>Editar</Button>
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => abrirExcepcion(seleccion)}>Liberar fecha</Button>
@@ -158,6 +162,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
         )}
       </Sheet>
 
+      <SemanasDialog key={semanasDe?.id ?? 'none'} tipo="turnos-fijos" id={semanasDe?.id ?? null} titulo={semanasDe ? `${semanasDe.clienteNombre} · ${semanasDe.cancha?.nombre ?? '—'} · ${DIAS[semanasDe.diaSemana] ?? semanasDe.diaSemana} ${semanasDe.horaInicio}–${semanasDe.horaFin}` : ''} open={semanasDe !== null} onOpenChange={(o) => { if (!o) setSemanasDe(null); }} />
       <CobrosDialog fijoId={cobrosFijoId} open={cobrosFijoId !== null} onOpenChange={(o) => { if (!o) setCobrosFijoId(null); }} />
       {editando && <EditarTurnoFijoDialog key={editando.id} turno={editando} canchas={canchas} onClose={() => setEditando(null)} />}
       <TurnoFijoDialog open={dialogOpen} onOpenChange={setDialogOpen} canchas={canchas} />
