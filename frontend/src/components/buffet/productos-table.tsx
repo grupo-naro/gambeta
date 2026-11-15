@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -9,13 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ProductoBuffet } from '@/lib/types';
 import { estaBajo } from '@/lib/stock-buffet';
+import { filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
 import { ProductoDialog } from './producto-dialog';
 import { reponerStock, ajustarStock } from '@/lib/buffet-admin-actions';
 
 const money = (n: number | string) => '$' + Number(n || 0).toLocaleString('es-AR');
 
 /** `mostradorId`: si son los productos propios de un mostrador (el tercero), así los crea en su catálogo. */
-export function ProductosTable({ productos, mostradorId }: { productos: ProductoBuffet[]; mostradorId?: string }) {
+export function ProductosTable({ productos: todos, mostradorId }: { productos: ProductoBuffet[]; mostradorId?: string }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ProductoBuffet | null>(null);
   const [seleccion, setSeleccion] = useState<ProductoBuffet | null>(null);
@@ -24,6 +25,10 @@ export function ProductosTable({ productos, mostradorId }: { productos: Producto
   const [totalAjuste, setTotalAjuste] = useState('');
   const [motivoAjuste, setMotivoAjuste] = useState('');
   const [pending, start] = useTransition();
+  const [query, setQuery] = useState('');
+  // Siempre en orden alfabético. Se busca por nombre (varias palabras) o por código de barras.
+  const q = query.trim();
+  const productos = ordenarProductos(q ? [...new Map([...filtrarProductos(todos, q), ...todos.filter((p) => p.codigoBarra?.includes(q))].map((p) => [p.id, p])).values()] : todos);
 
   function nuevo() { setEditing(null); setDialogOpen(true); }
   function editar(p: ProductoBuffet) { setSeleccion(null); setEditing(p); setDialogOpen(true); }
@@ -54,12 +59,16 @@ export function ProductosTable({ productos, mostradorId }: { productos: Producto
 
   return (
     <>
-      <div className="mb-5 flex items-center justify-end">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar producto o código…" aria-label="Buscar producto" className="pl-9" />
+        </div>
         <Button onClick={nuevo}><Plus className="mr-1 h-4 w-4" /> Nuevo producto</Button>
       </div>
 
       {productos.length === 0 ? (
-        <p className="rounded-lg border bg-white p-8 text-center text-sm text-neutral-600">No hay productos todavía.</p>
+        <p className="rounded-lg border bg-white p-8 text-center text-sm text-neutral-600">{todos.length === 0 ? 'No hay productos todavía.' : 'Sin resultados.'}</p>
       ) : (
         <>
           {/* Desktop table */}
