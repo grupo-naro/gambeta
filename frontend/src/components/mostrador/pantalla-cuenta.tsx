@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import type { CuentaBuffet, ProductoCobro, MedioPago } from '@/lib/types';
 import { fijarConsumo, rendirCuenta, cancelarCuenta, cuentaImpaga } from '@/lib/buffet-actions';
 import { cantidadDe, ajustarCantidad, validarRendicion, etiquetaEstado } from './cuenta-reglas';
-import { calcularVuelto, filtrarProductos } from './pantalla-venta';
+import { calcularVuelto } from './pantalla-venta';
+import { agruparPorInicial, filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
+import { BuscadorProductos } from './buscador-productos';
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 
@@ -20,6 +22,9 @@ export function PantallaCuenta({ inicial, productos }: { inicial: CuentaBuffet; 
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  // Siempre en orden alfabético; con una búsqueda se filtra, sin búsqueda se separa por letra.
+  const lista = ordenarProductos(filtrarProductos(productos, query));
+  const grupos = query.trim() ? [{ inicial: '', productos: lista }] : agruparPorInicial(lista);
   const [rindiendo, setRindiendo] = useState(false);
   const [medio, setMedio] = useState<MedioPago>('EFECTIVO');
   const [pagoTxt, setPagoTxt] = useState('');
@@ -104,17 +109,23 @@ export function PantallaCuenta({ inicial, productos }: { inicial: CuentaBuffet; 
       {abierta && !rindiendo && (
         <>
           <section className="flex min-h-0 flex-1 flex-col gap-2">
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar producto…" aria-label="Buscar producto"
-              className="w-full rounded-2xl border-2 border-neutral-300 p-3 text-xl" />
+            <BuscadorProductos value={query} onChange={setQuery}
+              onEnter={() => { if (lista.length === 1 && !ocupado) { void fijar(lista[0].id, ajustarCantidad(cantidadDe(cuenta, lista[0].id), +1)); setQuery(''); } }} />
             <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border-2 border-neutral-200 bg-white">
-              {filtrarProductos(productos, query).map((p) => (
-                <button key={p.id} type="button" disabled={ocupado}
-                  onClick={() => void fijar(p.id, ajustarCantidad(cantidadDe(cuenta, p.id), +1))}
-                  className="flex w-full items-center justify-between border-b p-3 text-left text-lg active:bg-neutral-100 disabled:opacity-40">
-                  <span>{p.nombre}{cantidadDe(cuenta, p.id) > 0 && <span className="ml-2 text-sm text-emerald-700">× {cantidadDe(cuenta, p.id)}</span>}</span>
-                  <span className="tabular-nums text-neutral-600">{money(p.precio)}</span>
-                </button>
+              {grupos.map((g) => (
+                <div key={g.inicial || 'resultados'}>
+                  {g.inicial && <div className="sticky top-0 z-[1] border-b bg-neutral-100 px-3 py-1 text-sm font-bold text-neutral-500">{g.inicial}</div>}
+                  {g.productos.map((p) => (
+                    <button key={p.id} type="button" disabled={ocupado}
+                      onClick={() => { void fijar(p.id, ajustarCantidad(cantidadDe(cuenta, p.id), +1)); if (query) setQuery(''); }}
+                      className="flex w-full items-center justify-between border-b p-3 text-left text-lg active:bg-neutral-100 disabled:opacity-40">
+                      <span>{p.nombre}{cantidadDe(cuenta, p.id) > 0 && <span className="ml-2 text-sm text-emerald-700">× {cantidadDe(cuenta, p.id)}</span>}</span>
+                      <span className="tabular-nums text-neutral-600">{money(p.precio)}</span>
+                    </button>
+                  ))}
+                </div>
               ))}
+              {lista.length === 0 && <p className="p-4 text-center text-neutral-500">Sin resultados</p>}
             </div>
           </section>
 

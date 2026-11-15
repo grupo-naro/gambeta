@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { tieneCupo, type CajaBuffetEstado, type ProductoCobro, type MedioPago, type ConciliacionPendiente, type StockAsignado, type TipoMostrador } from '@/lib/types';
 import { abrirCaja, cerrarCaja, cobrar, buscarPorCodigo, salirDelMostrador } from '@/lib/buffet-actions';
 import { asignadoPorProducto, productosDelMostrador } from '@/lib/mostrador-stock';
+import { agruparPorInicial, filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
+import { BuscadorProductos } from './buscador-productos';
+
+// Se sigue exportando desde acá: es de donde la importan los tests y la pantalla de cuentas.
+export { filtrarProductos };
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 
@@ -21,14 +26,6 @@ export function calcularVuelto(pagado: number, total: number): number {
 }
 
 interface Item { productoId: string; nombre: string; precio: number; cantidad: number }
-
-/** Filtra productos por nombre, sin distinguir mayúsculas ni acentos. Query vacío = todos. */
-export function filtrarProductos(productos: ProductoCobro[], query: string): ProductoCobro[] {
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  const q = norm(query.trim());
-  if (!q) return productos;
-  return productos.filter((p) => norm(p.nombre).includes(q));
-}
 
 export function PantallaVenta({ inicial, productos, mostrador, pendientes, asignado }: {
   inicial: CajaBuffetEstado | null;
@@ -63,6 +60,9 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
   const yaTiene = asignadoPorProducto(asignado);
   // El secundario solo ve lo que tiene asignado; el principal, todo el catálogo.
   const visibles = productosDelMostrador(productos, mostrador.tipo, asignado);
+  // Siempre en orden alfabético; con una búsqueda se filtra, sin búsqueda se separa por letra.
+  const lista = ordenarProductos(filtrarProductos(visibles, query));
+  const grupos = query.trim() ? [{ inicial: '', productos: lista }] : agruparPorInicial(lista);
   // No alcanza con "no tiene filas": vender todo deja filas en cantidad 0 (el backend no las borra).
   const totalAsignado = asignado.reduce((a, f) => a + f.cantidad, 0);
 
@@ -104,6 +104,11 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
     setItems((prev) => prev.flatMap((x) => x.productoId === id ? (x.cantidad + delta <= 0 ? [] : [{ ...x, cantidad: x.cantidad + delta }]) : [x]));
   }
   function vaciar() { setItems([]); }
+  // Tocar un resultado lo suma al carrito y limpia la búsqueda, así se puede escribir el siguiente producto enseguida.
+  function elegir(p: { id: string; nombre: string; precio: number }) {
+    agregar(p);
+    if (query) setQuery('');
+  }
 
   async function onCodigo(codigo: string) {
     if (ocupado || cobrando) return;
@@ -248,30 +253,34 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
         )}
       </section>
 
-      {/* Buscador */}
+      {/* Buscador: productos en orden alfabético; con texto se filtra, sin texto se agrupa por letra. */}
       <section className="flex min-h-0 flex-1 flex-col gap-2">
-        <input ref={search} value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar producto…" aria-label="Buscar producto"
-          className="w-full rounded-2xl border-2 border-neutral-300 p-3 text-xl" />
+        <BuscadorProductos value={query} onChange={setQuery} inputRef={search}
+          onEnter={() => { if (lista.length === 1 && !(esSecundario && (yaTiene[lista[0].id] ?? 0) === 0) && !ocupado) elegir(lista[0]); }} />
         <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border-2 border-neutral-200 bg-white">
-          {filtrarProductos(visibles, query).map((p) => {
-            const tiene = yaTiene[p.id] ?? 0;
-            const sinAsignado = esSecundario && tiene === 0;
-            return (
-              <button key={p.id} type="button" disabled={ocupado || sinAsignado} onMouseDown={(e) => e.preventDefault()}
-                onClick={() => agregar(p)}
-                className="flex w-full items-center justify-between border-b p-3 text-left text-lg active:bg-neutral-100 disabled:opacity-40">
-                <span>
-                  {p.nombre}
-                  {/* Sin esto, tocar un producto que no le entregaron termina en un error del
-                      backend con el cliente adelante. */}
-                  {esSecundario && <span className="block text-xs text-neutral-500">Tenés {tiene}</span>}
-                </span>
-                <span className="tabular-nums text-neutral-500">{money(p.precio)}</span>
-              </button>
-            );
-          })}
-          {filtrarProductos(visibles, query).length === 0 && !(esSecundario && totalAsignado === 0) && (
+          {grupos.map((g) => (
+            <div key={g.inicial || 'resultados'}>
+              {g.inicial && <div className="sticky top-0 z-[1] border-b bg-neutral-100 px-3 py-1 text-sm font-bold text-neutral-500">{g.inicial}</div>}
+              {g.productos.map((p) => {
+                const tiene = yaTiene[p.id] ?? 0;
+                const sinAsignado = esSecundario && tiene === 0;
+                return (
+                  <button key={p.id} type="button" disabled={ocupado || sinAsignado} onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => elegir(p)}
+                    className="flex w-full items-center justify-between border-b p-3 text-left text-lg active:bg-neutral-100 disabled:opacity-40">
+                    <span>
+                      {p.nombre}
+                      {/* Sin esto, tocar un producto que no le entregaron termina en un error del
+                          backend con el cliente adelante. */}
+                      {esSecundario && <span className="block text-xs text-neutral-500">Tenés {tiene}</span>}
+                    </span>
+                    <span className="tabular-nums text-neutral-500">{money(p.precio)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {lista.length === 0 && !(esSecundario && totalAsignado === 0) && (
             <p className="p-4 text-center text-neutral-500">Sin resultados</p>
           )}
           {esSecundario && totalAsignado === 0 && (
