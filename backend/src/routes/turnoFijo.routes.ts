@@ -103,6 +103,14 @@ turnoFijoRoutes.delete('/:id', authJwt, validate(idFijoParamSchema), async (req,
     res.json(result);
   } catch (e) { next(e); }
 });
+turnoFijoRoutes.post('/:id/cobro-semanal', authJwt, validate(idFijoParamSchema), async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const result = await turnoFijoService.pasarASemanal(id);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'TurnoFijo', entidadId: id, descripcion: 'Pasó un turno fijo con abono a cobro por semana' });
+    res.json(result);
+  } catch (e) { next(e); }
+});
 turnoFijoRoutes.post('/:id/desactivar', authJwt, validate(idFijoParamSchema), async (req, res, next) => {
   try {
     const id = String(req.params.id);

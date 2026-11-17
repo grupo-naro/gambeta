@@ -241,6 +241,20 @@ export const turnoFijoService = {
       cobradoDeMas: nuevo.montoAbono == null ? 0 : Math.max(0, yaPagado - nuevo.montoAbono),
     };
   },
+  /**
+   * Un fijo con abono pasa a cobrar por semana: se le saca el abono y se conserva su período.
+   * Los cobros ya registrados del abono NO se tocan (siguen en la caja con origen ABONO); solo dejan de
+   * verse en "Cobros del abono". Es de un solo sentido: no hay vuelta a abono.
+   */
+  async pasarASemanal(id: string) {
+    const f = await prisma.turnoFijo.findUnique({ where: { id } });
+    if (!f || !f.activo) throw NotFound('TurnoFijo', id);
+    if (f.montoAbono == null) throw BusinessRule('Este turno fijo ya cobra por semana');
+    const cobrosConservados = await prisma.cobro.count({ where: { turnoFijoId: id } });
+    await prisma.turnoFijo.update({ where: { id }, data: { montoAbono: null } });
+    sheetsSync.marcarSemanaSucia();
+    return { id, montoAbono: null, cobrosConservados };
+  },
   async eliminar(id: string) {
     const f = await prisma.turnoFijo.findUnique({ where: { id } });
     if (!f) throw NotFound('TurnoFijo', id);
