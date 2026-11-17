@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma.js';
-import { Conflict, NotFound, BusinessRule } from '../utils/errors.js';
+import { AppError, Conflict, NotFound, BusinessRule } from '../utils/errors.js';
 import { ocupacionService } from './ocupacion.service.js';
-import { dayOfWeekInTz, minutoDeJornada, instanteDeJornada, jornadaWindowUtc, hoyEnTz } from '../utils/tz.js';
+import { dayOfWeekInTz, minutoDeJornada, instanteDeJornada, jornadaWindowUtc, hoyEnTz, sumarDias } from '../utils/tz.js';
 import { fijoVigenteEn } from './turnoFijo.vigencia.js';
 import { pagoInicialAbono, assertPagoDentroDelSaldo } from './turnoFijo.abono.js';
 import { aplicarEdicion, cambiaElHorario, cambiaElPeriodo, type CambiosFijo, type FijoEditable } from './turnoFijo.edicion.js';
@@ -250,6 +250,17 @@ export const turnoFijoService = {
     const f = await prisma.turnoFijo.findUnique({ where: { id } });
     if (!f || !f.activo) throw NotFound('TurnoFijo', id);
     if (f.montoAbono == null) throw BusinessRule('Este turno fijo ya cobra por semana');
+    // Las semanas que cubría el abono ya están pagas: se generan ahora como turnos en $0 (con el abono todavía
+    // puesto), así después salen "sin monto" y no como deuda a precio de cancha.
+    if (f.vigenciaDesde && f.vigenciaHasta) {
+      const tz = getEnv().TZ_NEGOCIO;
+      const hasta = f.vigenciaHasta.toISOString().slice(0, 10);
+      for (let d = f.vigenciaDesde.toISOString().slice(0, 10); d <= hasta; d = sumarDias(d, 1)) {
+        if (dayOfWeekInTz(d, tz) !== f.diaSemana) continue;
+        try { await this.materializar(id, d, { porStaff: true }); }
+        catch (e) { if (!(e instanceof AppError)) throw e; } // liberada, ocupada, etc.: esa semana queda como está
+      }
+    }
     const cobrosConservados = await prisma.cobro.count({ where: { turnoFijoId: id } });
     await prisma.turnoFijo.update({ where: { id }, data: { montoAbono: null } });
     sheetsSync.marcarSemanaSucia();

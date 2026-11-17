@@ -50,7 +50,9 @@ describe('pasar un fijo con abono a cobro por semana', () => {
     await auth(supertest(app).post(`/turnos-fijos/${id}/cobro-semanal`));
     const s = (await turnoFijoSemanasService.semanas(id, { desde: '2030-05-01', hasta: '2030-05-31' })).semanas;
     expect(s).toHaveLength(5);
-    expect(s[0]).toMatchObject({ abono: false, monto: 30000 });
+    // Las semanas que cubría el abono ya pagado no quedan como deuda a precio de cancha: salen sin monto.
+    expect(s.map((x) => x.monto)).toEqual([0, 0, 0, 0, 0]);
+    expect(s[0]).toMatchObject({ abono: false });
     await expect(turnoFijoSemanasService.fijarMonto(id, '2030-05-08', 65000)).resolves.toMatchObject({ monto: 65000 });
   });
 
