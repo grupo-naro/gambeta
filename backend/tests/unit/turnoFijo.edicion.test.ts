@@ -61,3 +61,17 @@ describe('cambiaElHorario', () => {
     expect(cambiaElHorario(actual, { ...actual, clienteNombre: 'Beto', montoAbono: 5, vigenciaHasta: '2027-01-01' })).toBe(false);
   });
 });
+
+describe('período de un fijo: quitarlo y que no quede a medias', () => {
+  it('un fijo sin abono puede quitar su período', () => {
+    const conPeriodo: FijoEditable = { ...sinAbono, vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' };
+    expect(aplicarEdicion(conPeriodo, { vigenciaDesde: null, vigenciaHasta: null })).toMatchObject({ vigenciaDesde: null, vigenciaHasta: null });
+  });
+  it('un fijo con abono NO puede quedar sin período', () => {
+    expect(() => aplicarEdicion(actual, { vigenciaDesde: null, vigenciaHasta: null })).toThrow(/período/);
+  });
+  it('el período va con las dos fechas o ninguna', () => {
+    expect(() => aplicarEdicion(sinAbono, { vigenciaHasta: '2026-12-31' })).toThrow(/las dos fechas/);
+    expect(() => aplicarEdicion({ ...sinAbono, vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' }, { vigenciaHasta: null })).toThrow(/las dos fechas/);
+  });
+});

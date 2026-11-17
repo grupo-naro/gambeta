@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { errorPeriodoFijo, periodoParaEnviar } from './fijo-cobro';
+import { errorPeriodoFijo, periodoParaEditar, periodoParaEnviar } from './fijo-cobro';
 
 describe('errorPeriodoFijo', () => {
   it('por mes (abono): el período es obligatorio y no puede estar invertido', () => {
@@ -21,5 +21,12 @@ describe('periodoParaEnviar', () => {
   it('sin fechas no manda nada; con las dos las manda', () => {
     expect(periodoParaEnviar('', '')).toEqual({});
     expect(periodoParaEnviar('2026-12-01', '2026-12-31')).toEqual({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' });
+  });
+});
+
+describe('periodoParaEditar', () => {
+  it('con las dos fechas las manda; con las dos vacías manda null para quitar el período', () => {
+    expect(periodoParaEditar('2026-12-01', '2026-12-31')).toEqual({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' });
+    expect(periodoParaEditar('', '')).toEqual({ vigenciaDesde: null, vigenciaHasta: null });
   });
 });

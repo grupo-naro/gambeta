@@ -71,8 +71,9 @@ export const editarTurnoFijoSchema = z.object({
     diaSemana: z.coerce.number().int().min(0).max(6).optional(),
     horaInicio: hhmm.optional(),
     horaFin: hhmm.optional(),
-    vigenciaDesde: fechaYmd.optional(),
-    vigenciaHasta: fechaYmd.optional(),
+    // null quita el período (un fijo por semana queda todo el año).
+    vigenciaDesde: fechaYmd.nullable().optional(),
+    vigenciaHasta: fechaYmd.nullable().optional(),
     montoAbono: z.coerce.number().positive().max(99999999.99).optional(),
     // Vacía ('') borra la nota.
     nota: z.string().trim().max(500).optional(),

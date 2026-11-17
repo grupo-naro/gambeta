@@ -45,8 +45,11 @@ export function aplicarEdicion(actual: FijoEditable, cambios: CambiosFijo): Fijo
     throw BusinessRule('La hora de inicio debe ser anterior al fin');
   }
   if (r.vigenciaDesde && r.vigenciaHasta && r.vigenciaDesde > r.vigenciaHasta) {
-    throw BusinessRule('El período del abono está invertido');
+    throw BusinessRule('El período está invertido');
   }
+  // El período va con las dos fechas o ninguna; sin período solo puede quedar un fijo que cobra por semana.
+  if ((r.vigenciaDesde == null) !== (r.vigenciaHasta == null)) throw BusinessRule('El período necesita las dos fechas (desde y hasta), o ninguna');
+  if (r.montoAbono != null && r.vigenciaDesde == null) throw BusinessRule('Un turno fijo con abono necesita su período');
   return r;
 }
 

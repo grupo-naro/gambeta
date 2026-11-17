@@ -18,10 +18,10 @@ import { hoyAR } from '@/lib/fecha';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
-// Vencido = el abono terminó antes de hoy. Acá no hay una fecha "que se está mirando" como en
+// Vencido = el abono terminó antes de hoy (solo aplica a fijos con abono: uno por semana no "se renueva"). Acá no hay una fecha "que se está mirando" como en
 // la agenda: la lista de fijos siempre se compara contra el día real.
 function abonoVencido(t: TurnoFijo): boolean {
-  return t.vigenciaHasta != null && t.vigenciaHasta < hoyAR();
+  return t.montoAbono != null && t.vigenciaHasta != null && t.vigenciaHasta < hoyAR();
 }
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
@@ -71,7 +71,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
   }
   async function pasarASemanal(t: TurnoFijo) {
     setSeleccion(null);
-    if (await confirm({ title: '¿Pasar a cobro por semana?', description: `El turno de ${t.clienteNombre} deja de cobrar un abono y pasa a cobrarse semana por semana. Lo ya cobrado del abono se conserva en la caja. No se puede volver al abono.`, confirmLabel: 'Pasar a semanal' })) {
+    if (await confirm({ title: '¿Pasar a cobro por semana?', description: `El turno de ${t.clienteNombre} deja de cobrar un abono y pasa a cobrarse semana por semana. Lo ya cobrado del abono se conserva en la caja. No se puede volver al abono.${t.vigenciaHasta ? ` Ojo: el turno sigue figurando solo hasta el ${t.vigenciaHasta.split('-').reverse().join('/')} (fin del período del abono); si va a seguir, cambiá el período desde Editar.` : ''}`, confirmLabel: 'Pasar a semanal' })) {
       act(() => pasarFijoASemanal(t.id), 'Ahora cobra por semana', true);
     }
   }

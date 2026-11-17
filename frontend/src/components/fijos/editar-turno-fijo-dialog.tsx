@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { normalizeHora } from '@/lib/hora';
 import { turnoFijoSchema } from '@/lib/validators';
 import { editarTurnoFijo } from '@/lib/fijos-actions';
-import { errorPeriodoFijo, periodoParaEnviar } from '@/lib/fijo-cobro';
+import { errorPeriodoFijo, periodoParaEditar } from '@/lib/fijo-cobro';
 import { previewWhatsapp } from '@/lib/whatsapp';
 import type { Cancha, TurnoFijo } from '@/lib/types';
 
@@ -51,7 +51,7 @@ export function EditarTurnoFijoDialog({
     if (tieneAbono && !(Number(montoAbono) > 0)) { toast.error('Ingresá el monto del abono'); return; }
     start(async () => {
       // El monto solo se manda si el fijo tiene abono (el backend rechaza editarlo si no); el período, siempre.
-      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) } : periodoParaEnviar(vigenciaDesde, vigenciaHasta);
+      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) } : periodoParaEditar(vigenciaDesde, vigenciaHasta);
       const r = await editarTurnoFijo(turno.id, { ...parsed.data, ...abono });
       if (r.ok) {
         toast.success(r.turnosCancelados > 0

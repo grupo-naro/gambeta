@@ -38,7 +38,8 @@ type CambiosFijo = Partial<{
   // '' borra la nota.
   nota: string;
   // Solo para fijos con abono. El medio de pago no se edita: es el de un cobro ya asentado.
-  vigenciaDesde: string; vigenciaHasta: string; montoAbono: number;
+  // En un fijo por semana el período es opcional: null/null lo quita.
+  vigenciaDesde: string | null; vigenciaHasta: string | null; montoAbono: number;
 }>;
 
 // Devuelve cuántos turnos futuros ya generados se cancelaron por haber cambiado el horario, y cuánto

@@ -34,3 +34,9 @@ describe('nota del turno fijo', () => {
     expect(() => parse({ nota: 'x'.repeat(501) })).toThrow();
   });
 });
+
+describe('quitar el período de un fijo semanal', () => {
+  it('acepta null en el período (queda todo el año)', () => {
+    expect(parse({ vigenciaDesde: null, vigenciaHasta: null }).body).toEqual({ vigenciaDesde: null, vigenciaHasta: null });
+  });
+});
