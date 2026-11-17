@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import type { Cancha } from '@/lib/types';
 import { turnoFijoSchema } from '@/lib/validators';
 import { crearTurnoFijo } from '@/lib/fijos-actions';
+import { errorPeriodoFijo, periodoParaEnviar, type ModoCobro } from '@/lib/fijo-cobro';
 import { previewWhatsapp } from '@/lib/whatsapp';
 import { useClienteAutocomplete } from '@/lib/use-cliente-autocomplete';
 
@@ -35,7 +36,8 @@ export function TurnoFijoDialog({
   const [nota, setNota] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const clienteEncontrado = useClienteAutocomplete(whatsapp, setClienteNombre);
-  const [conAbono, setConAbono] = useState(false);
+  const [modo, setModo] = useState<ModoCobro>('semana');
+  const conAbono = modo === 'mes';
   const [vigenciaDesde, setVigenciaDesde] = useState('');
   const [vigenciaHasta, setVigenciaHasta] = useState('');
   const [montoAbono, setMontoAbono] = useState('');
@@ -55,7 +57,7 @@ export function TurnoFijoDialog({
       setClienteNombre('');
       setNota('');
       setWhatsapp('');
-      setConAbono(false);
+      setModo('semana');
       setVigenciaDesde('');
       setVigenciaHasta('');
       setMontoAbono('');
@@ -72,9 +74,9 @@ export function TurnoFijoDialog({
     if (!hi || !hf) { toast.error('Hora inválida. Usá formato 24h, ej: 21:00'); return; }
     const parsed = turnoFijoSchema.safeParse({ canchaId, clienteNombre, whatsapp, diaSemana, horaInicio: hi, horaFin: hf, nota: nota.trim() || undefined });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    const errPeriodo = errorPeriodoFijo(modo, vigenciaDesde, vigenciaHasta);
+    if (errPeriodo) { toast.error(errPeriodo); return; }
     if (conAbono) {
-      if (!vigenciaDesde || !vigenciaHasta) { toast.error('Completá el período del abono'); return; }
-      if (vigenciaDesde > vigenciaHasta) { toast.error('El período del abono está invertido'); return; }
       const monto = Number(montoAbono);
       if (!montoAbono || !(monto > 0)) { toast.error('Ingresá el monto del abono'); return; }
       if (pagoParcial) {
@@ -84,15 +86,15 @@ export function TurnoFijoDialog({
       }
     }
     start(async () => {
-      // Los cuatro campos van juntos y solo si el abono está activado: mandarlos vacíos hace
-      // fallar el validador del backend, que exige los cuatro o ninguno.
+      // Con abono van los cuatro campos juntos (período, monto y medio); por semana va solo el período, si se puso.
+      // Mandar campos vacíos haría fallar el validador del backend.
       const abono = conAbono
         ? {
             vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono), medioAbono,
             // Sin montoPagado el backend asume que pagó el total.
             ...(pagoParcial ? { montoPagado: Number(montoPagado) } : {}),
           }
-        : {};
+        : periodoParaEnviar(vigenciaDesde, vigenciaHasta);
       const r = await crearTurnoFijo({ ...parsed.data, ...abono });
       if (r.ok) { toast.success('Turno fijo creado'); onOpenChange(false); }
       else toast.error(r.error);
@@ -145,10 +147,35 @@ export function TurnoFijoDialog({
             <textarea id="tf-nota" value={nota} onChange={(e) => setNota(e.target.value)} rows={2} maxLength={500}
               placeholder="Ej: paga siempre en efectivo, trae su pelota…" className="w-full rounded-md border px-2 py-1.5 text-sm" />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={conAbono} onChange={(e) => setConAbono(e.target.checked)} />
-            Cobrar un abono por período
-          </label>
+          <div className="space-y-1">
+            <Label>¿Cómo paga?</Label>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pago">
+              {([['semana', 'Paga por semana'], ['mes', 'Paga por mes (abono)']] as const).map(([v, label]) => (
+                <button key={v} type="button" role="radio" aria-checked={modo === v} onClick={() => setModo(v)}
+                  className={`rounded-md border px-3 py-2 text-sm font-medium ${modo === v ? 'border-emerald-600 bg-emerald-50' : 'border-neutral-300'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {modo === 'semana' && (
+            <div className="space-y-3 rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">
+                Cada semana se cobra por separado: después, en &quot;Cobro por semana&quot;, ponés el monto y si pagó.
+                El período es opcional (ej. todo diciembre); sin fechas el turno queda todo el año.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="sem-desde">Desde (opcional)</Label>
+                  <input id="sem-desde" type="date" value={vigenciaDesde} onChange={(e) => setVigenciaDesde(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="sem-hasta">Hasta (opcional)</Label>
+                  <input id="sem-hasta" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+              </div>
+            </div>
+          )}
           {conAbono && (
             <div className="space-y-3 rounded-md border p-3">
               <p className="text-xs text-muted-foreground">

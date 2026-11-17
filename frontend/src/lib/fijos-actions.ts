@@ -51,6 +51,11 @@ export async function editarTurnoFijo(id: string, cambios: CambiosFijo): Promise
   } catch (e) { return { ok: false, error: e instanceof ApiError ? e.message : 'Error inesperado' }; }
 }
 
+/** Un fijo con abono pasa a cobrar por semana. Lo ya cobrado del abono se conserva en la caja. */
+export async function pasarFijoASemanal(id: string): Promise<Result> {
+  return run(() => apiFetch(`/turnos-fijos/${id}/cobro-semanal`, { method: 'POST' }));
+}
+
 export async function eliminarTurnoFijo(id: string): Promise<Result> {
   return run(() => apiFetch(`/turnos-fijos/${id}`, { method: 'DELETE' }));
 }

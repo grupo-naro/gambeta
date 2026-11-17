@@ -13,7 +13,7 @@ import { ExcepcionDialog } from './excepcion-dialog';
 import { CobrosDialog } from '@/components/reservas/cobros-dialog';
 import { SemanasDialog } from '@/components/semanas/semanas-dialog';
 import { EditarTurnoFijoDialog } from './editar-turno-fijo-dialog';
-import { eliminarTurnoFijo, desactivarTurnoFijo } from '@/lib/fijos-actions';
+import { eliminarTurnoFijo, desactivarTurnoFijo, pasarFijoASemanal } from '@/lib/fijos-actions';
 import { hoyAR } from '@/lib/fecha';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -67,6 +67,12 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
   async function eliminar(t: TurnoFijo) {
     if (await confirm({ title: '¿Eliminar el turno fijo?', description: `Vas a eliminar el turno fijo de ${t.clienteNombre}. No se puede deshacer.${t.montoAbono != null ? ' El abono ya cobrado se conserva en la caja.' : ''}`, confirmLabel: 'Eliminar', destructive: true })) {
       act(() => eliminarTurnoFijo(t.id), 'Turno fijo eliminado', true);
+    }
+  }
+  async function pasarASemanal(t: TurnoFijo) {
+    setSeleccion(null);
+    if (await confirm({ title: '¿Pasar a cobro por semana?', description: `El turno de ${t.clienteNombre} deja de cobrar un abono y pasa a cobrarse semana por semana. Lo ya cobrado del abono se conserva en la caja. No se puede volver al abono.`, confirmLabel: 'Pasar a semanal' })) {
+      act(() => pasarFijoASemanal(t.id), 'Ahora cobra por semana', true);
     }
   }
   async function desactivar(t: TurnoFijo) {
@@ -150,6 +156,9 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
                 <Button className="h-11 w-full" disabled={pending} onClick={() => { setCobrosFijoId(seleccion.id); setSeleccion(null); }}>Cobros del abono</Button>
               ) : (
                 <Button className="h-11 w-full" disabled={pending} onClick={() => { setSemanasDe(seleccion); setSeleccion(null); }}>Cobro por semana</Button>
+              )}
+              {seleccion.montoAbono != null && (
+                <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => void pasarASemanal(seleccion)}>Pasar a cobro por semana</Button>
               )}
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditando(seleccion); setSeleccion(null); }}>Editar</Button>
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => abrirExcepcion(seleccion)}>Liberar fecha</Button>

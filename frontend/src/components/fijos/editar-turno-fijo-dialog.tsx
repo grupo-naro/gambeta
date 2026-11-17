@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { normalizeHora } from '@/lib/hora';
 import { turnoFijoSchema } from '@/lib/validators';
 import { editarTurnoFijo } from '@/lib/fijos-actions';
+import { errorPeriodoFijo, periodoParaEnviar } from '@/lib/fijo-cobro';
 import { previewWhatsapp } from '@/lib/whatsapp';
 import type { Cancha, TurnoFijo } from '@/lib/types';
 
@@ -45,14 +46,12 @@ export function EditarTurnoFijoDialog({
     if (!hi || !hf) { toast.error('Hora inválida. Usá formato 24h, ej: 21:00'); return; }
     const parsed = turnoFijoSchema.safeParse({ canchaId, clienteNombre, whatsapp, diaSemana, horaInicio: hi, horaFin: hf, nota: nota.trim() });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    if (tieneAbono) {
-      if (!vigenciaDesde || !vigenciaHasta) { toast.error('Completá el período del abono'); return; }
-      if (vigenciaDesde > vigenciaHasta) { toast.error('El período del abono está invertido'); return; }
-      if (!(Number(montoAbono) > 0)) { toast.error('Ingresá el monto del abono'); return; }
-    }
+    const errPeriodo = errorPeriodoFijo(tieneAbono ? 'mes' : 'semana', vigenciaDesde, vigenciaHasta);
+    if (errPeriodo) { toast.error(errPeriodo); return; }
+    if (tieneAbono && !(Number(montoAbono) > 0)) { toast.error('Ingresá el monto del abono'); return; }
     start(async () => {
-      // Solo se mandan los campos del abono si el fijo lo tiene: el backend rechaza editarlos si no.
-      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) } : {};
+      // El monto solo se manda si el fijo tiene abono (el backend rechaza editarlo si no); el período, siempre.
+      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) } : periodoParaEnviar(vigenciaDesde, vigenciaHasta);
       const r = await editarTurnoFijo(turno.id, { ...parsed.data, ...abono });
       if (r.ok) {
         toast.success(r.turnosCancelados > 0
@@ -131,6 +130,23 @@ export function EditarTurnoFijoDialog({
               <div className="space-y-1">
                 <Label htmlFor="ef-monto">Monto del abono</Label>
                 <Input id="ef-monto" type="number" min={1} value={montoAbono} onChange={(e) => setMontoAbono(e.target.value)} />
+              </div>
+            </div>
+          )}
+          {!tieneAbono && (
+            <div className="space-y-3 rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">
+                Cobra por semana. Período opcional (ej. todo diciembre): fuera de esas fechas el turno no figura. Sin fechas queda todo el año.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="ef-desde-s">Desde</Label>
+                  <input id="ef-desde-s" type="date" value={vigenciaDesde} onChange={(e) => setVigenciaDesde(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ef-hasta-s">Hasta</Label>
+                  <input id="ef-hasta-s" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
               </div>
             </div>
           )}
