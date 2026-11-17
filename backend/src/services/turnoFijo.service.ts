@@ -194,17 +194,32 @@ export const turnoFijoService = {
       if (choca) throw Conflict('Ese horario ya está ocupado (otra reserva, fijo o bloqueo)');
     }
 
-    // Turnos futuros ya materializados de este fijo: solo importan si se movió el puesto.
-    const obsoletas = muevePuesto
-      ? await prisma.reserva.findMany({
-          where: { turnoFijoId: id, fechaInicio: { gte: new Date() }, estado: { in: ['CONFIRMADA', 'ESPERANDO_SENA'] } },
-          select: { id: true },
-        })
-      : [];
+    // Turnos futuros ya materializados de este fijo que dejan de corresponder: todos si se movió el puesto; si solo
+    // cambió el período, los que caen fuera del período nuevo (la carga de varias semanas genera muchos).
+    const periodoCambia = cambiaElPeriodo(actual, nuevo);
+    let obsoletas: { id: string }[] = [];
+    if (muevePuesto || periodoCambia) {
+      const futuros = await prisma.reserva.findMany({
+        where: { turnoFijoId: id, fechaInicio: { gte: new Date() }, estado: { in: ['CONFIRMADA', 'ESPERANDO_SENA'] } },
+        select: { id: true, fechaInicio: true },
+      });
+      if (muevePuesto) obsoletas = futuros;
+      else {
+        // Se compara por instante (el inicio de cada día del período con el horario del fijo): así no hay que
+        // decidir a qué día de negocio pertenece un turno que empieza después de medianoche.
+        const tz = getEnv().TZ_NEGOCIO;
+        const cfg = await configService.get();
+        const apertura = nuevo.diaSemana === 0 || nuevo.diaSemana === 6 ? cfg.horaAperturaFinde : cfg.horaApertura;
+        const ini = minutoDeJornada(nuevo.horaInicio, apertura);
+        const desde = nuevo.vigenciaDesde ? instanteDeJornada(nuevo.vigenciaDesde, ini, tz) : null;
+        const hasta = nuevo.vigenciaHasta ? instanteDeJornada(nuevo.vigenciaHasta, ini, tz) : null;
+        obsoletas = futuros.filter((r) => (desde && r.fechaInicio < desde) || (hasta && r.fechaInicio > hasta));
+      }
+    }
     if (obsoletas.length > 0) {
       const conCobros = await prisma.cobro.count({ where: { reservaId: { in: obsoletas.map((r) => r.id) } } });
       if (conCobros > 0) {
-        throw BusinessRule('Hay turnos futuros de este fijo que ya tienen cobros. Liberá esas fechas antes de cambiar el horario.');
+        throw BusinessRule('Hay turnos futuros de este fijo que ya tienen cobros. Liberá esas fechas antes de cambiar el horario o el período.');
       }
     }
 
@@ -279,7 +294,16 @@ export const turnoFijoService = {
   async desactivar(id: string) {
     const f = await prisma.turnoFijo.findUnique({ where: { id } });
     if (!f) throw NotFound('TurnoFijo', id);
-    await prisma.turnoFijo.update({ where: { id }, data: { activo: false } });
+    // Desactivar libera el horario: los turnos futuros que ya se generaron y no tienen cobros se cancelan (si no, siguen
+    // ocupando la cancha). Los que ya cobraron se conservan.
+    const futuros = await prisma.reserva.findMany({
+      where: { turnoFijoId: id, fechaInicio: { gte: new Date() }, estado: { in: ['CONFIRMADA', 'ESPERANDO_SENA'] }, cobros: { none: {} } },
+      select: { id: true },
+    });
+    await prisma.$transaction(async (tx) => {
+      await tx.turnoFijo.update({ where: { id }, data: { activo: false } });
+      for (const r of futuros) await reservaRepo.updateEstado(r.id, 'CANCELADA', tx);
+    });
     sheetsSync.marcarSemanaSucia();
     return { ok: true };
   },

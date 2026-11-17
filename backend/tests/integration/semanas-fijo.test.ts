@@ -3,6 +3,7 @@ import supertest from 'supertest';
 import { setupTestDb, teardownTestDb, resetTables, getPrisma } from '../helpers/db.js';
 import { signAdminToken } from '../../src/services/auth.service.js';
 import { turnoFijoSemanasService } from '../../src/services/turnoFijo.semanas.js';
+import { turnoFijoService } from '../../src/services/turnoFijo.service.js';
 
 let app: any; let token: string; let adminId: string;
 beforeAll(async () => { await setupTestDb(); const { buildApp } = await import('../../src/app.js'); app = buildApp(); });
@@ -182,5 +183,36 @@ describe('el mismo monto en varias semanas (fijo)', () => {
     const muchas = Array.from({ length: 61 }, (_, i) => `2030-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`);
     expect((await auth(supertest(app).put(`/turnos-fijos/${fijoId}/semanas`)).send({ fechas: muchas, monto: 1 })).status).toBe(400);
     expect((await supertest(app).put(`/turnos-fijos/${fijoId}/semanas`).send({ fechas: MIERCOLES.slice(0, 1), monto: 1 })).status).toBe(401);
+  });
+});
+
+describe('turnos ya generados cuando el fijo cambia de período o se desactiva', () => {
+  const estados = async () => (await getPrisma().reserva.findMany({ where: { turnoFijoId: fijoId }, orderBy: { fechaInicio: 'asc' } })).map((r) => r.estado);
+
+  it('achicar el período cancela las semanas generadas que quedan afuera y deja las de adentro', async () => {
+    await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 4), 65000);
+    const r = await turnoFijoService.editar(fijoId, { vigenciaDesde: '2030-05-01', vigenciaHasta: '2030-05-10' });
+    expect(r.turnosCancelados).toBe(2);
+    expect(await estados()).toEqual(['CONFIRMADA', 'CONFIRMADA', 'CANCELADA', 'CANCELADA']);
+  });
+
+  it('si una semana que quedaría afuera ya tiene cobros, rechaza y no cancela ninguna', async () => {
+    await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 4), 65000);
+    await turnoFijoSemanasService.cobrar(fijoId, '2030-05-22', { monto: 65000, medio: 'EFECTIVO' }, adminId);
+    await expect(turnoFijoService.editar(fijoId, { vigenciaDesde: '2030-05-01', vigenciaHasta: '2030-05-10' })).rejects.toThrow(/ya tienen cobros/);
+    expect(await estados()).toEqual(['CONFIRMADA', 'CONFIRMADA', 'CONFIRMADA', 'CONFIRMADA']);
+  });
+
+  it('ampliar o dejar igual el período no cancela nada', async () => {
+    await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 2), 65000);
+    await turnoFijoService.editar(fijoId, { vigenciaDesde: '2030-04-01', vigenciaHasta: '2030-06-30' });
+    expect(await estados()).toEqual(['CONFIRMADA', 'CONFIRMADA']);
+  });
+
+  it('desactivar cancela las semanas futuras sin cobros y conserva las que ya cobraron', async () => {
+    await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 3), 65000);
+    await turnoFijoSemanasService.cobrar(fijoId, '2030-05-08', { monto: 65000, medio: 'TRANSFERENCIA' }, adminId);
+    await turnoFijoService.desactivar(fijoId);
+    expect(await estados()).toEqual(['CANCELADA', 'CONFIRMADA', 'CANCELADA']);
   });
 });
