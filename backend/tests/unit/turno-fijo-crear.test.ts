@@ -29,6 +29,15 @@ describe('abono en el alta de un turno fijo', () => {
     expect(r.body.montoAbono).toBe(120000);
   });
 
+  it('el período solo (sin abono) es válido: el fijo cobra por semana dentro de ese período', () => {
+    const r = parse({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' });
+    expect(r.body.vigenciaDesde).toBe('2026-12-01');
+    expect(r.body.montoAbono).toBeUndefined();
+  });
+  it('un solo extremo del período, o un monto sin medio, se rechazan', () => {
+    expect(() => parse({ vigenciaDesde: '2026-12-01' })).toThrow();
+    expect(() => parse({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31', montoAbono: 5000 })).toThrow();
+  });
   it('el abono incompleto se rechaza', () => {
     expect(() => parse({ vigenciaDesde: '2026-08-01' })).toThrow();
     expect(() => parse({ montoAbono: 120000, medioAbono: 'EFECTIVO' })).toThrow();

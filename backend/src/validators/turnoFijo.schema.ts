@@ -45,9 +45,11 @@ export const crearTurnoFijoSchema = z.object({
     // fijo que cierra a medianoche; comparar strings acá lo hacía imposible de crear.
     .refine((b) => hhmmAMin(b.horaInicio) < cierreMin(b.horaFin), { message: 'La hora de inicio debe ser anterior al fin', path: ['horaFin'] })
     .refine((b) => {
-      // Los cuatro van juntos: sin período no hay qué cobrar, y sin medio no se sabe cómo registrarlo.
-      const puestos = [b.vigenciaDesde, b.vigenciaHasta, b.montoAbono, b.medioAbono].filter((v) => v != null).length;
-      return puestos === 0 || puestos === 4;
+      // El período (desde y hasta) va junto. Solo, es un fijo que cobra por semana dentro de ese período;
+      // con abono se suman el monto y el medio, que también van juntos.
+      const periodo = [b.vigenciaDesde, b.vigenciaHasta].filter((v) => v != null).length;
+      const abono = [b.montoAbono, b.medioAbono].filter((v) => v != null).length;
+      return (periodo === 0 || periodo === 2) && (abono === 0 || (abono === 2 && periodo === 2));
     }, { message: 'El abono necesita desde, hasta, monto y medio de pago', path: ['montoAbono'] })
     .refine((b) => !b.vigenciaDesde || !b.vigenciaHasta || b.vigenciaDesde <= b.vigenciaHasta,
       { message: 'El período del abono está invertido', path: ['vigenciaHasta'] })

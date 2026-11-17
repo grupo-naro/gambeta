@@ -43,9 +43,10 @@ describe('aplicarEdicion', () => {
     expect(() => aplicarEdicion(actual, { vigenciaDesde: '2026-12-01' })).toThrow(AppError); // después del hasta
   });
 
-  it('un fijo sin abono no admite editar período ni monto', () => {
+  it('un fijo sin abono no admite editar el monto del abono, pero sí su período (cobra por semana)', () => {
     expect(() => aplicarEdicion(sinAbono, { montoAbono: 1000 })).toThrow(AppError);
-    expect(() => aplicarEdicion(sinAbono, { vigenciaHasta: '2026-12-31' })).toThrow(AppError);
+    const r = aplicarEdicion(sinAbono, { vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' });
+    expect(r).toMatchObject({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31', montoAbono: null });
     expect(aplicarEdicion(sinAbono, { clienteNombre: 'Beto' }).clienteNombre).toBe('Beto');
   });
 });

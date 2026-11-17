@@ -34,9 +34,9 @@ export type CambiosFijo = Partial<Omit<FijoEditable, 'whatsapp'>> & { whatsapp?:
  * el excedente se corrige anulando el cobro de más (ver `cobradoDeMas` en el servicio).
  */
 export function aplicarEdicion(actual: FijoEditable, cambios: CambiosFijo): FijoEditable {
-  const tocaAbono = cambios.vigenciaDesde !== undefined || cambios.vigenciaHasta !== undefined || cambios.montoAbono !== undefined;
-  if (tocaAbono && actual.montoAbono == null) {
-    throw BusinessRule('Este turno fijo no tiene abono: no se puede editar su período ni su monto');
+  // El período se edita siempre (un fijo por semana también lo tiene); el monto, solo si hay abono.
+  if (cambios.montoAbono !== undefined && actual.montoAbono == null) {
+    throw BusinessRule('Este turno fijo no tiene abono: no se puede editar su monto');
   }
 
   const r: FijoEditable = { ...actual, ...Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined)) };
