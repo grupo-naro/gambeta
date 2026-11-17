@@ -218,3 +218,39 @@ describe('motivo Cancha abierta', () => {
     expect((await auth(supertest(app).post('/bloqueos')).send({ ...body, diaSemana: 5, motivo: 'INVENTADO' })).status).toBe(400);
   });
 });
+
+describe('editar un bloqueo que ya cobró (no cambiar de modo de cobro a mitad)', () => {
+  const crearEntreno = (extra: object = {}) => bloqueoService.crear({
+    canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 2, horaInicio: '17:00', horaFin: '18:00',
+    vigenciaDesde: '2030-05-01', vigenciaHasta: '2030-05-31', ...extra,
+  }, adminId);
+  const cobrarSemana = async (id: string) => {
+    await bloqueoService.fijarMontoSemana(id, '2030-05-07', 20000);
+    await bloqueoService.registrarCobro(id, { monto: 20000, medio: 'EFECTIVO', fecha: '2030-05-07' }, adminId);
+  };
+
+  it('un entrenamiento semanal con cobros se puede seguir editando (hora, nota, período) aunque el diálogo mande valor: null', async () => {
+    const e = await crearEntreno();
+    await cobrarSemana(e.id);
+    const r = await bloqueoService.editar(e.id, { horaInicio: '18:00', horaFin: '19:00', nota: 'nuevo', valor: null });
+    expect(r).toMatchObject({ horaInicio: '18:00', nota: 'nuevo' });
+  });
+
+  it('no se le puede poner valor mensual a un entrenamiento que ya cobró por semana', async () => {
+    const e = await crearEntreno();
+    await cobrarSemana(e.id);
+    await expect(bloqueoService.editar(e.id, { valor: 50000 })).rejects.toThrow(/ya tiene cobros/);
+  });
+
+  it('no se puede pasar a Cancha abierta un entrenamiento con valor mensual que ya cobró', async () => {
+    const e = await crearEntreno({ valor: 50000 });
+    await bloqueoService.registrarCobro(e.id, { monto: 1000, medio: 'EFECTIVO', mes: '2030-05' }, adminId);
+    await expect(bloqueoService.editar(e.id, { motivo: 'CANCHA_ABIERTA' })).rejects.toThrow(/ya tiene cobros/);
+  });
+
+  it('sin cobros sí se puede cambiar de modo', async () => {
+    const e = await crearEntreno();
+    await expect(bloqueoService.editar(e.id, { valor: 50000 })).resolves.toBeTruthy();
+    await expect(bloqueoService.editar(e.id, { motivo: 'CANCHA_ABIERTA' })).resolves.toBeTruthy();
+  });
+});

@@ -131,13 +131,20 @@ export const bloqueoService = {
     if (c.valor !== undefined) {
       if (b.recurrente && c.valor !== null && (c.motivo ?? b.motivo) !== 'ENTRENAMIENTO') throw BusinessRule('El valor en un bloqueo recurrente solo aplica a entrenamientos');
       const total = (await cobroRepo.sumByBloqueos([id])).get(id) ?? 0;
-      if (c.valor === null && total > 0) throw BusinessRule('No se puede sacar el valor: ya tiene cobros. Anulalos primero.');
+      if (c.valor === null && b.valor != null && total > 0) throw BusinessRule('No se puede sacar el valor: ya tiene cobros. Anulalos primero.');
       // Evento puntual: contra lo cobrado en total. Entrenamiento: contra el mes en el que más se cobró.
       const cobrado = b.recurrente ? Math.max(0, ...(await cobroRepo.sumByBloqueoPorMes(id)).values()) : total;
       if (c.valor !== null && c.valor < cobrado) throw BusinessRule(b.recurrente
         ? `El valor mensual no puede ser menor a lo ya cobrado en un mes (${plata(cobrado)})`
         : `El valor no puede ser menor a lo ya cobrado (${plata(cobrado)})`);
       valor = c.valor;
+    }
+
+    // El modo de cobro (por mes o por semana) lo definen el motivo y el valor. Cambiarlo con cobros ya cargados
+    // los dejaría fuera de la pantalla del otro modo (y de las analíticas), así que se pide anularlos antes.
+    const motivoNuevo = c.motivo ?? b.motivo;
+    if (esSemanal(b) !== esSemanal({ recurrente: b.recurrente, motivo: motivoNuevo, valor }) && ((await cobroRepo.sumByBloqueos([id])).get(id) ?? 0) > 0) {
+      throw BusinessRule('No se puede cambiar entre cobro por mes y por semana: ya tiene cobros. Anulalos primero.');
     }
 
     const mueve = nuevo.canchaId !== b.canchaId || nuevo.horaInicio !== b.horaInicio || nuevo.horaFin !== b.horaFin
