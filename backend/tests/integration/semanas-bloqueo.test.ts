@@ -67,8 +67,8 @@ describe('semanas de un bloqueo recurrente', () => {
     expect(semanas.find((s) => s.fecha === '2030-05-08')?.liberada).toBe(false);
   });
 
-  it('solo para recurrentes que no son entrenamiento (la academia es mensual)', async () => {
-    const entreno = await bloqueoService.crear({ canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 2, horaInicio: '17:00', horaFin: '18:00' }, adminId);
+  it('solo para recurrentes, y un entrenamiento con valor mensual cobra por mes', async () => {
+    const entreno = await bloqueoService.crear({ canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 2, horaInicio: '17:00', horaFin: '18:00', valor: 50000 }, adminId);
     await expect(bloqueoService.semanas(entreno.id, rango)).rejects.toThrow(/semana/i);
     const puntual = await bloqueoService.crear({ canchaId, motivo: 'OTRO', recurrente: false, fecha: '2030-05-10', horaInicio: '10:00', horaFin: '11:00' }, adminId);
     await expect(bloqueoService.semanas(puntual.id, rango)).rejects.toThrow(/recurrente/i);
@@ -175,5 +175,32 @@ describe('el mismo monto en varias semanas (bloqueo)', () => {
     expect(ok.body.guardadas).toHaveLength(2);
     expect((await auth(supertest(app).put(`/bloqueos/${bloqueoId}/semanas`)).send({ fechas: ['2030-05-01', '2030-05-01'], monto: 1 })).status).toBe(400);
     expect((await supertest(app).put(`/bloqueos/${bloqueoId}/semanas`).send({ fechas: ['2030-05-01'], monto: 1 })).status).toBe(401);
+  });
+});
+
+describe('entrenamiento sin valor mensual', () => {
+  const crearEntreno = (extra: object = {}) => bloqueoService.crear({
+    canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 2, horaInicio: '17:00', horaFin: '18:00',
+    vigenciaDesde: '2030-05-01', vigenciaHasta: '2030-05-31', ...extra,
+  }, adminId);
+
+  it('cobra por semana: se le pone monto y se cobra, como una cancha abierta', async () => {
+    const e = await crearEntreno();
+    const { semanas } = await bloqueoService.semanas(e.id, rango);
+    expect(semanas.map((x) => x.fecha)).toEqual(['2030-05-07', '2030-05-14', '2030-05-21', '2030-05-28']);
+    await bloqueoService.fijarMontoSemana(e.id, '2030-05-07', 20000);
+    const c = await bloqueoService.registrarCobro(e.id, { monto: 20000, medio: 'TRANSFERENCIA', fecha: '2030-05-07' }, adminId);
+    expect(c.saldo).toBe(0);
+    const cobro = await getPrisma().cobro.findFirstOrThrow({ where: { bloqueoId: e.id } });
+    expect(cobro.origen).toBe('EVENTO');
+  });
+
+  it('con valor mensual sigue por mes: no tiene semanas y el cobro exige el mes', async () => {
+    const e = await crearEntreno({ valor: 50000 });
+    await expect(bloqueoService.semanas(e.id, rango)).rejects.toThrow(/por mes/i);
+    await expect(bloqueoService.fijarMontoSemana(e.id, '2030-05-07', 1000)).rejects.toThrow(/semana/i);
+    await expect(bloqueoService.registrarCobro(e.id, { monto: 1000, medio: 'EFECTIVO', fecha: '2030-05-07' }, adminId)).rejects.toThrow(/mes/i);
+    await expect(bloqueoService.registrarCobro(e.id, { monto: 1000, medio: 'EFECTIVO', mes: '2030-05' }, adminId)).resolves.toBeTruthy();
+    expect((await getPrisma().cobro.findFirstOrThrow({ where: { bloqueoId: e.id } })).origen).toBe('ACADEMIA');
   });
 });

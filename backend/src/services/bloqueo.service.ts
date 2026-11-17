@@ -40,10 +40,10 @@ function assertMes(b: BloqueoMes, mes: string | undefined): string {
 }
 
 /**
- * Los bloqueos recurrentes que no son entrenamiento (ej. cancha abierta) cobran POR SEMANA: cada
- * fecha tiene su monto y sus pagos. El entrenamiento (la academia) sigue con su valor mensual.
+ * Los bloqueos recurrentes (ej. cancha abierta) cobran POR SEMANA: cada fecha tiene su monto y sus pagos.
+ * La excepción es el entrenamiento CON valor mensual (la academia), que sigue cobrándose por mes.
  */
-const esSemanal = (b: { recurrente: boolean; motivo: string }) => b.recurrente && b.motivo !== 'ENTRENAMIENTO';
+const esSemanal = (b: { recurrente: boolean; motivo: string; valor: unknown }) => b.recurrente && !(b.motivo === 'ENTRENAMIENTO' && b.valor != null);
 const MAX_DIAS_SEMANAS = 366;
 
 /** La fecha ('YYYY-MM-DD') tiene que ser del dia de la semana del bloqueo y caer dentro de su periodo. */
@@ -262,7 +262,7 @@ export const bloqueoService = {
     const b = await prisma.bloqueo.findUnique({ where: { id }, include: { excepciones: true } });
     if (!b) throw NotFound('Bloqueo', id);
     if (!b.recurrente) throw BusinessRule('Solo los bloqueos recurrentes tienen semanas');
-    if (!esSemanal(b)) throw BusinessRule('Las clases de entrenamiento se cobran por mes, no por semana');
+    if (!esSemanal(b)) throw BusinessRule('Este entrenamiento tiene valor mensual: se cobra por mes, no por semana');
     const tz = getEnv().TZ_NEGOCIO;
     const hoy = hoyEnTz(tz);
     const desde = rango.desde ?? sumarDias(hoy, -28);
@@ -294,7 +294,7 @@ export const bloqueoService = {
   async fijarMontoSemana(id: string, fecha: string, monto: number) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });
     if (!b) throw NotFound('Bloqueo', id);
-    if (!esSemanal(b)) throw BusinessRule('Solo los bloqueos recurrentes que no son entrenamiento cobran por semana');
+    if (!esSemanal(b)) throw BusinessRule('Este bloqueo no cobra por semana (es un entrenamiento con valor mensual o no es recurrente)');
     assertSemana(b, fecha);
     const cobrado = (await cobroRepo.sumByBloqueoPorFecha(id)).get(fecha) ?? 0;
     if (monto < cobrado) throw BusinessRule(`El monto no puede ser menor a lo ya cobrado esa semana (${plata(cobrado)})`);
