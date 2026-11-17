@@ -27,6 +27,16 @@ export async function fijarMontoSemana(tipo: Tipo, id: string, fecha: string, mo
   return run(() => apiFetch(`/${tipo}/${id}/semanas/${fecha}`, { method: 'PUT', body: JSON.stringify({ monto }) }));
 }
 
+/** El mismo monto en varias semanas. Las que no se pueden (ya cobradas de más, etc.) vuelven en `omitidas`. */
+export async function fijarMontoVariasSemanas(tipo: Tipo, id: string, fechas: string[], monto: number):
+  Promise<{ ok: true; guardadas: string[]; omitidas: { fecha: string; motivo: string }[] } | { ok: false; error: string }> {
+  try {
+    const r = await apiFetch<{ guardadas: string[]; omitidas: { fecha: string; motivo: string }[] }>(`/${tipo}/${id}/semanas`, { method: 'PUT', body: JSON.stringify({ fechas, monto }) });
+    for (const p of ['/turnos-fijos', '/bloqueos', '/caja', '/hoy', '/reservas', '/calendario']) revalidatePath(p);
+    return { ok: true, ...r };
+  } catch (e) { return { ok: false, error: e instanceof ApiError ? e.message : 'Error inesperado' }; }
+}
+
 /** "Pagó": registra el pago de esa semana con su medio. */
 export async function cobrarSemana(tipo: Tipo, id: string, fecha: string, input: { monto: number; medio: MedioPago }): Promise<Result> {
   return run(() => tipo === 'turnos-fijos'

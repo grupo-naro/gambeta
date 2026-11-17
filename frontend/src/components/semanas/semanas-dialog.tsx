@@ -6,9 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm';
-import { getSemanas, fijarMontoSemana, cobrarSemana } from '@/lib/semanas-actions';
+import { getSemanas, fijarMontoSemana, cobrarSemana, fijarMontoVariasSemanas } from '@/lib/semanas-actions';
 import { anularCobro } from '@/lib/cobros-actions';
-import { estadoSemana, etiquetaSemana, semanaEditable, semanasConDeuda, ventanaSemanas, type SemanaCobro } from '@/lib/semanas';
+import { estadoSemana, etiquetaSemana, fechasParaCarga, semanaEditable, semanasConDeuda, ventanaSemanas, type SemanaCobro } from '@/lib/semanas';
 import { addDias, hoyAR } from '@/lib/fecha';
 import type { MedioPago } from '@/lib/types';
 
@@ -65,6 +65,7 @@ export function SemanasDialog({ tipo, id, titulo, open, onOpenChange }: { tipo: 
           <p className="text-sm text-neutral-600">No hay semanas en este período.</p>
         ) : (
           <>
+            <CargaRapida tipo={tipo} id={id!} semanas={semanas} onCambio={recargar} />
             <p className="text-xs text-muted-foreground">{debe === 0 ? 'No hay semanas con deuda en este período.' : `${debe} ${debe === 1 ? 'semana con deuda' : 'semanas con deuda'}.`} Poné el monto de cada semana y marcá si pagó.</p>
             <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
               {semanas.map((s) => (
@@ -75,6 +76,41 @@ export function SemanasDialog({ tipo, id, titulo, open, onOpenChange }: { tipo: 
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** "Poner $65.000 a las próximas 4 semanas": un solo monto para varias semanas, sin tocar una por una. */
+function CargaRapida({ tipo, id, semanas, onCambio }: { tipo: Tipo; id: string; semanas: SemanaCobro[]; onCambio: () => void }) {
+  const [monto, setMonto] = useState('');
+  const [cantidad, setCantidad] = useState('4');
+  const [pending, start] = useTransition();
+  const fechas = fechasParaCarga(semanas, hoyAR(), Number(cantidad) || 0);
+  const valido = monto.trim() !== '' && Number(monto) >= 0 && fechas.length > 0;
+
+  function aplicar() {
+    start(async () => {
+      const r = await fijarMontoVariasSemanas(tipo, id, fechas, Number(monto));
+      if (!r.ok) { toast.error(r.error); return; }
+      toast.success(`Monto puesto en ${r.guardadas.length} ${r.guardadas.length === 1 ? 'semana' : 'semanas'}`);
+      if (r.omitidas.length > 0) toast.warning(`No se pudo en ${r.omitidas.map((o) => etiquetaSemana(o.fecha)).join(', ')}: ${r.omitidas[0].motivo}`, { duration: 10000 });
+      setMonto('');
+      onCambio();
+    });
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md bg-neutral-50 p-2 text-sm">
+      <span>Poner</span>
+      <div className="flex items-center gap-1">
+        <span className="text-neutral-500">$</span>
+        <Input type="number" min="0" inputMode="numeric" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="Monto" className="w-24" aria-label="Monto para varias semanas" />
+      </div>
+      <span>a las próximas</span>
+      <Input type="number" min="1" max="12" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} className="w-16" aria-label="Cantidad de semanas" />
+      <span>semanas</span>
+      <Button size="sm" disabled={pending || !valido} onClick={aplicar}>Aplicar</Button>
+      {fechas.length < (Number(cantidad) || 0) && <span className="w-full text-xs text-muted-foreground">Solo hay {fechas.length} semanas a partir de hoy en esta vista; usá &quot;Siguientes&quot; para ver más.</span>}
+    </div>
   );
 }
 

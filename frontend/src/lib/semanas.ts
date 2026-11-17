@@ -53,3 +53,16 @@ export function ventanaSemanas(centro: string): { desde: string; hasta: string }
 export function semanasConDeuda(semanas: SemanaCobro[]): number {
   return semanas.filter((s) => semanaEditable(s) && s.monto != null && s.saldo > 0).length;
 }
+
+/**
+ * Las fechas a las que aplicar "el mismo monto a las próximas N semanas": desde `desde` (inclusive), en
+ * orden, saltando las liberadas, las cubiertas por abono y las que ya están pagas por completo.
+ */
+export function fechasParaCarga(semanas: SemanaCobro[], desde: string, cantidad: number): string[] {
+  const yaPaga = (s: SemanaCobro) => (s.monto ?? 0) > 0 && s.pagado > 0 && s.saldo <= 0;
+  return semanas
+    .filter((s) => s.fecha >= desde && semanaEditable(s) && !yaPaga(s))
+    .map((s) => s.fecha)
+    .sort()
+    .slice(0, Math.max(0, cantidad));
+}

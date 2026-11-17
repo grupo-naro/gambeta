@@ -113,7 +113,7 @@ export function BloqueosTable({ bloqueos, canchas }: { bloqueos: Bloqueo[]; canc
             {seleccion.valor != null && !seleccion.recurrente && (
               <Button className="h-11 w-full" disabled={pending} onClick={() => { setCobrosId(seleccion.id); setSeleccion(null); }}>Cobros del evento ({plataLabel(seleccion)})</Button>
             )}
-            {seleccion.recurrente && seleccion.motivo !== 'ENTRENAMIENTO' && (
+            {seleccion.recurrente && !(seleccion.motivo === 'ENTRENAMIENTO' && seleccion.valor != null) && (
               // Un recurrente que no es entrenamiento (ej. cancha abierta) cobra distinto cada semana.
               <Button className="h-11 w-full" disabled={pending} onClick={() => { setSemanasDe(seleccion); setSeleccion(null); }}>Cobro por semana</Button>
             )}
