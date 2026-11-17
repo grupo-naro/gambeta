@@ -67,3 +67,13 @@ describe('expandirSemana', () => {
     expect(out.length).toBe(0); // 08 y 09 no están en horas
   });
 });
+
+describe('motivo Cancha abierta en la planilla', () => {
+  it('se nombra "Cancha abierta" (con su nota) en vez de un bloqueo genérico', () => {
+    const out = expandirSemana({ reservas: [], fijos: [], bloqueos: [bloqueo({ motivo: 'CANCHA_ABIERTA', nota: 'con tarjeta' })] }, dias, horas, TZ);
+    const lun = out.filter((c) => c.fecha === '2026-06-29');
+    expect(lun.length).toBeGreaterThan(0);
+    expect(lun[0].cliente).toBe('Cancha abierta · con tarjeta');
+    expect(lun[0].tipo).toBe('otro');
+  });
+});

@@ -8,7 +8,7 @@ export interface FijoInput {
   vigenciaDesde?: string | null; vigenciaHasta?: string | null;
 }
 export interface BloqueoInput {
-  canchaId: string; motivo: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'OTRO';
+  canchaId: string; motivo: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO';
   recurrente: boolean; diaSemana: number | null; fecha: string | null;
   horaInicio: string; horaFin: string; nota: string | null; excepciones: string[];
   /** Período de un bloqueo recurrente ('YYYY-MM-DD', inclusivo). Fuera de él no bloquea. */
@@ -24,7 +24,7 @@ function tipoDeMotivo(m: BloqueoInput['motivo']): TipoTurno {
   return 'otro';
 }
 function etiquetaMotivo(m: BloqueoInput['motivo'], nota: string | null): string {
-  const base = m === 'TORNEO' ? 'Torneo' : m === 'ENTRENAMIENTO' ? 'Entrenamiento' : m === 'MANTENIMIENTO' ? 'Mantenimiento' : 'Bloqueo';
+  const base = m === 'TORNEO' ? 'Torneo' : m === 'ENTRENAMIENTO' ? 'Entrenamiento' : m === 'MANTENIMIENTO' ? 'Mantenimiento' : m === 'CANCHA_ABIERTA' ? 'Cancha abierta' : 'Bloqueo';
   return nota ? `${base} · ${nota}` : base;
 }
 

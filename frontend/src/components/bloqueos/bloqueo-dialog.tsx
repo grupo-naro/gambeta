@@ -16,6 +16,7 @@ const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', '
 const MOTIVOS = [
   { value: 'TORNEO', label: 'Torneo' },
   { value: 'MANTENIMIENTO', label: 'Mantenimiento' },
+  { value: 'CANCHA_ABIERTA', label: 'Cancha abierta' },
   { value: 'OTRO', label: 'Otro' },
 ];
 

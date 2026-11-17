@@ -113,7 +113,7 @@ export const cobroSchema = z.object({
 
 export const bloqueoSchema = z.object({
   canchaId: z.string().min(1, 'Elegí una cancha'),
-  motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'OTRO']),
+  motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'CANCHA_ABIERTA', 'OTRO']),
   recurrente: z.boolean(),
   diaSemana: z.coerce.number().int().min(0).max(6).optional(),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

@@ -16,7 +16,7 @@ import { SemanasDialog } from '@/components/semanas/semanas-dialog';
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const MOTIVO_LABEL: Record<string, string> = { TORNEO: 'Torneo', ENTRENAMIENTO: 'Entrenamiento', MANTENIMIENTO: 'Mantenimiento', OTRO: 'Otro' };
+const MOTIVO_LABEL: Record<string, string> = { TORNEO: 'Torneo', ENTRENAMIENTO: 'Entrenamiento', MANTENIMIENTO: 'Mantenimiento', CANCHA_ABIERTA: 'Cancha abierta', OTRO: 'Otro' };
 
 export function BloqueosTable({ bloqueos, canchas }: { bloqueos: Bloqueo[]; canchas: Cancha[] }) {
   const [dialogOpen, setDialogOpen] = useState(false);

@@ -204,3 +204,17 @@ describe('entrenamiento sin valor mensual', () => {
     expect((await getPrisma().cobro.findFirstOrThrow({ where: { bloqueoId: e.id } })).origen).toBe('ACADEMIA');
   });
 });
+
+describe('motivo Cancha abierta', () => {
+  it('se puede crear recurrente, cobra por semana y se guarda con su motivo', async () => {
+    const b = await bloqueoService.crear({ canchaId, motivo: 'CANCHA_ABIERTA', recurrente: true, diaSemana: 4, horaInicio: '15:00', horaFin: '16:00', vigenciaDesde: '2030-05-01', vigenciaHasta: '2030-05-31' }, adminId);
+    expect(b.motivo).toBe('CANCHA_ABIERTA');
+    const { semanas } = await bloqueoService.semanas(b.id, rango);
+    expect(semanas.map((s) => s.fecha)).toEqual(['2030-05-02', '2030-05-09', '2030-05-16', '2030-05-23', '2030-05-30']);
+  });
+  it('por HTTP: el alta con ese motivo da 201; un motivo desconocido, 400', async () => {
+    const body = { canchaId, recurrente: true, diaSemana: 4, horaInicio: '15:00', horaFin: '16:00' };
+    expect((await auth(supertest(app).post('/bloqueos')).send({ ...body, motivo: 'CANCHA_ABIERTA' })).status).toBe(201);
+    expect((await auth(supertest(app).post('/bloqueos')).send({ ...body, diaSemana: 5, motivo: 'INVENTADO' })).status).toBe(400);
+  });
+});

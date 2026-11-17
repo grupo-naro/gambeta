@@ -104,7 +104,7 @@ export interface EventoCal {
 }
 
 const MOTIVO_LBL: Record<MotivoBloqueo, string> = {
-  TORNEO: 'Torneo', ENTRENAMIENTO: 'Entren.', MANTENIMIENTO: 'Mantenim.', OTRO: 'Otro',
+  TORNEO: 'Torneo', ENTRENAMIENTO: 'Entren.', MANTENIMIENTO: 'Mantenim.', CANCHA_ABIERTA: 'Cancha abierta', OTRO: 'Otro',
 };
 export function etiquetaMotivo(m: MotivoBloqueo): string {
   return MOTIVO_LBL[m] ?? 'Bloqueo';

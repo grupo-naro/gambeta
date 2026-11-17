@@ -76,7 +76,7 @@ export interface TurnoFijo {
   /** Lo cobrado del abono hasta ahora (null si el fijo no tiene abono). Saldo = montoAbono - abonoPagado. */
   abonoPagado?: number | null;
 }
-export type MotivoBloqueo = 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'OTRO';
+export type MotivoBloqueo = 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO';
 /** Reservas reales del período (confirmadas y completadas) y su desglose. */
 export interface ReservasResumen {
   /** Turnos que ya se usaron (terminaron): confirmados/completados + abonos que pasaron. */

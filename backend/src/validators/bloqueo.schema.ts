@@ -7,7 +7,7 @@ const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:M
 export const crearBloqueoSchema = z.object({
   body: z.object({
     canchaId: z.string().min(1),
-    motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'OTRO']),
+    motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'CANCHA_ABIERTA', 'OTRO']),
     recurrente: z.boolean(),
     diaSemana: z.coerce.number().int().min(0).max(6).optional(),
     fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -41,7 +41,7 @@ export const crearBloqueoSchema = z.object({
 export const editarBloqueoSchema = z.object({
   body: z.object({
     canchaId: z.string().min(1).optional(),
-    motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'OTRO']).optional(),
+    motivo: z.enum(['TORNEO', 'ENTRENAMIENTO', 'MANTENIMIENTO', 'CANCHA_ABIERTA', 'OTRO']).optional(),
     diaSemana: z.coerce.number().int().min(0).max(6).optional(),
     fecha: fechaYmd.optional(),
     horaInicio: hhmm.optional(),

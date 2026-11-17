@@ -99,6 +99,7 @@ describe('etiquetaMotivo', () => {
     expect(etiquetaMotivo('TORNEO')).toBe('Torneo');
     expect(etiquetaMotivo('ENTRENAMIENTO')).toBe('Entren.');
     expect(etiquetaMotivo('MANTENIMIENTO')).toBe('Mantenim.');
+    expect(etiquetaMotivo('CANCHA_ABIERTA')).toBe('Cancha abierta');
     expect(etiquetaMotivo('OTRO')).toBe('Otro');
   });
 });
