@@ -48,6 +48,15 @@ export const montoSemanaSchema = z.object({
   query: empty,
   params: z.object({ id: z.string().min(1), fecha: ymd }),
 });
+// El mismo monto para varias semanas de una vez (hasta 60, sin repetir).
+export const montoVariasSemanasSchema = z.object({
+  body: z.object({
+    fechas: z.array(ymd).min(1).max(60).refine((a) => new Set(a).size === a.length, { message: 'Hay fechas repetidas' }),
+    monto: z.number().nonnegative().max(99999999.99),
+  }),
+  query: empty,
+  params: z.object({ id: z.string().min(1) }),
+});
 export const cobroSemanaFijoSchema = z.object({
   body: z.object({ monto: z.number().positive(), medio: z.enum(['EFECTIVO', 'TRANSFERENCIA']) }),
   query: empty,

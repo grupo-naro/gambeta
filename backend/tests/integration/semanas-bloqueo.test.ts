@@ -157,3 +157,23 @@ describe('por HTTP', () => {
     expect((await supertest(app).get(`/bloqueos/${bloqueoId}/semanas`)).status).toBe(401);
   });
 });
+
+describe('el mismo monto en varias semanas (bloqueo)', () => {
+  it('guarda el monto en cada fecha; una con cobro mayor y una fuera de día se omiten', async () => {
+    await bloqueoService.fijarMontoSemana(bloqueoId, '2030-05-08', 70000);
+    await bloqueoService.registrarCobro(bloqueoId, { monto: 70000, medio: 'EFECTIVO', fecha: '2030-05-08' }, adminId);
+    const r = await bloqueoService.fijarMontoSemanas(bloqueoId, ['2030-05-01', '2030-05-02', '2030-05-08', '2030-05-15'], 65000);
+    expect(r.guardadas).toEqual(['2030-05-01', '2030-05-15']);
+    expect(r.omitidas.map((o) => o.fecha)).toEqual(['2030-05-02', '2030-05-08']);
+    const { semanas } = await bloqueoService.semanas(bloqueoId, rango);
+    expect(semanas.map((s) => s.monto)).toEqual([65000, 70000, 65000, null, null]);
+  });
+
+  it('por HTTP: PUT /semanas; repetidas dan 400 y sin sesión 401', async () => {
+    const ok = await auth(supertest(app).put(`/bloqueos/${bloqueoId}/semanas`)).send({ fechas: ['2030-05-01', '2030-05-08'], monto: 65000 });
+    expect(ok.status).toBe(200);
+    expect(ok.body.guardadas).toHaveLength(2);
+    expect((await auth(supertest(app).put(`/bloqueos/${bloqueoId}/semanas`)).send({ fechas: ['2030-05-01', '2030-05-01'], monto: 1 })).status).toBe(400);
+    expect((await supertest(app).put(`/bloqueos/${bloqueoId}/semanas`).send({ fechas: ['2030-05-01'], monto: 1 })).status).toBe(401);
+  });
+});

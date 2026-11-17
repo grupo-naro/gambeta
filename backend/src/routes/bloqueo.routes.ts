@@ -4,7 +4,7 @@ import { requireRole } from '../middlewares/requireRole.js';
 import { validate } from '../middlewares/validate.js';
 import { bloqueoService } from '../services/bloqueo.service.js';
 import { crearBloqueoSchema, editarBloqueoSchema, idBloqueoParamSchema, excepcionBloqueoSchema } from '../validators/bloqueo.schema.js';
-import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema, semanasSchema, montoSemanaSchema } from '../validators/cobro.schema.js';
+import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema, semanasSchema, montoSemanaSchema, montoVariasSemanasSchema } from '../validators/cobro.schema.js';
 import { auditService } from '../services/audit.service.js';
 
 export const bloqueoRoutes = Router();
@@ -38,6 +38,15 @@ bloqueoRoutes.get('/:id/meses', authJwt, validate(mesesBloqueoSchema), async (re
 // Semanas de un bloqueo recurrente que no es entrenamiento (ej. cancha abierta): monto y pago de cada fecha.
 bloqueoRoutes.get('/:id/semanas', authJwt, validate(semanasSchema), async (req, res, next) => {
   try { res.json(await bloqueoService.semanas(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+bloqueoRoutes.put('/:id/semanas', authJwt, validate(montoVariasSemanasSchema), async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const { fechas, monto } = (req as any).valid.body;
+    const r = await bloqueoService.fijarMontoSemanas(id, fechas, monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'Bloqueo', entidadId: id, descripcion: 'Puso $' + monto + ' a ' + r.guardadas.length + ' semanas de un bloqueo' });
+    res.json(r);
+  } catch (e) { next(e); }
 });
 bloqueoRoutes.put('/:id/semanas/:fecha', authJwt, validate(montoSemanaSchema), async (req, res, next) => {
   try {

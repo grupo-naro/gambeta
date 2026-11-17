@@ -1,3 +1,4 @@
+import { fijarMontoEnLote } from './semanas.lote.js';
 import { prisma } from '../db/prisma.js';
 import { BadRequest, BusinessRule, Conflict, NotFound } from '../utils/errors.js';
 import { ocupacionService } from './ocupacion.service.js';
@@ -303,6 +304,10 @@ export const bloqueoService = {
       create: { bloqueoId: id, fecha: f, monto }, update: { monto },
     });
     return { fecha, monto: Number(s.monto) };
+  },
+  /** El mismo monto en varias semanas; las que no se pueden se informan sin abortar el resto. */
+  async fijarMontoSemanas(id: string, fechas: string[], monto: number) {
+    return fijarMontoEnLote(fechas, (f) => this.fijarMontoSemana(id, f, monto));
   },
   async agregarExcepcion(id: string, fecha: string) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });

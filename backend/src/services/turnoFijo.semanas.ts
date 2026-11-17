@@ -1,3 +1,4 @@
+import { fijarMontoEnLote } from './semanas.lote.js';
 import { prisma } from '../db/prisma.js';
 import { BadRequest, BusinessRule, NotFound } from '../utils/errors.js';
 import { getEnv } from '../config/env.js';
@@ -89,6 +90,12 @@ export const turnoFijoSemanasService = {
     const upd = await prisma.reserva.update({ where: { id: reserva.id }, data: { monto } });
     sheetsSync.marcarSucio(ymdEnTz(upd.fechaInicio));
     return { fecha, monto: Number(upd.monto), reservaId: upd.id };
+  },
+
+  /** El mismo monto en varias semanas; las que no se pueden se informan sin abortar el resto. */
+  async fijarMontoVarias(id: string, fechas: string[], monto: number) {
+    await asegurarSinAbono(id);
+    return fijarMontoEnLote(fechas, (f) => this.fijarMonto(id, f, monto));
   },
 
   /** "Pagó": un cobro de esa semana (en partes si hace falta), con su medio. No puede superar lo que falta. */

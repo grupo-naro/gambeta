@@ -150,3 +150,37 @@ describe('por HTTP', () => {
     expect((await supertest(app).get(`/turnos-fijos/${fijoId}/semanas`)).status).toBe(401);
   });
 });
+
+describe('el mismo monto en varias semanas (fijo)', () => {
+  it('guarda el monto en cada fecha pedida', async () => {
+    const r = await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 4), 65000);
+    expect(r).toEqual({ guardadas: MIERCOLES.slice(0, 4), omitidas: [] });
+    expect((await semanas()).map((x) => x.monto)).toEqual([65000, 65000, 65000, 65000, PRECIO]);
+  });
+
+  it('una semana con un cobro mayor al monto nuevo se omite y las demás se guardan', async () => {
+    await turnoFijoSemanasService.fijarMonto(fijoId, '2030-05-08', 70000);
+    await turnoFijoSemanasService.cobrar(fijoId, '2030-05-08', { monto: 70000, medio: 'EFECTIVO' }, adminId);
+    const r = await turnoFijoSemanasService.fijarMontoVarias(fijoId, MIERCOLES.slice(0, 4), 65000);
+    expect(r.guardadas).toEqual(['2030-05-01', '2030-05-15', '2030-05-22']);
+    expect(r.omitidas).toHaveLength(1);
+    expect(r.omitidas[0]).toMatchObject({ fecha: '2030-05-08' });
+    expect(r.omitidas[0].motivo).toMatch(/lo ya cobrado/);
+  });
+
+  it('una fecha que no cae en el día del fijo se omite sin abortar el resto', async () => {
+    const r = await turnoFijoSemanasService.fijarMontoVarias(fijoId, ['2030-05-02', '2030-05-08'], 65000);
+    expect(r.guardadas).toEqual(['2030-05-08']);
+    expect(r.omitidas.map((o) => o.fecha)).toEqual(['2030-05-02']);
+  });
+
+  it('por HTTP: PUT /semanas con fechas y monto; más de 60 fechas o repetidas dan 400', async () => {
+    const ok = await auth(supertest(app).put(`/turnos-fijos/${fijoId}/semanas`)).send({ fechas: MIERCOLES.slice(0, 2), monto: 65000 });
+    expect(ok.status).toBe(200);
+    expect(ok.body.guardadas).toHaveLength(2);
+    expect((await auth(supertest(app).put(`/turnos-fijos/${fijoId}/semanas`)).send({ fechas: ['2030-05-08', '2030-05-08'], monto: 1 })).status).toBe(400);
+    const muchas = Array.from({ length: 61 }, (_, i) => `2030-${String(1 + Math.floor(i / 28)).padStart(2, '0')}-${String(1 + (i % 28)).padStart(2, '0')}`);
+    expect((await auth(supertest(app).put(`/turnos-fijos/${fijoId}/semanas`)).send({ fechas: muchas, monto: 1 })).status).toBe(400);
+    expect((await supertest(app).put(`/turnos-fijos/${fijoId}/semanas`).send({ fechas: MIERCOLES.slice(0, 1), monto: 1 })).status).toBe(401);
+  });
+});
