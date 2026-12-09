@@ -43,6 +43,8 @@ export interface MetodosPago {
   titular: string;
   adminWhatsapp: string;
   senaTimeoutMinutos: number;
+  /** Plazo de las reservas que se pagan por transferencia. */
+  senaTimeoutTransferenciaMinutos: number;
   /** Cuántos días adelante se puede reservar, contando hoy como día 0. */
   diasAnticipacionMax: number;
   /** Primer día reservable ("YYYY-MM-DD"). Vacío si no hay restricción de apertura. */

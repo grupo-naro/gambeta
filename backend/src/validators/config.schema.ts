@@ -17,6 +17,8 @@ export const updateConfigSchema = z.object({
     // min(1) porque 0 dejaría reservar solo el día en curso: apaga el sitio, y es más fácil
     // de conseguir por accidente que a propósito.
     diasAnticipacionMax: z.coerce.number().int().min(1).max(365).optional(),
+    // Tope de un día: más que eso es dejar el horario tomado sin que nadie haya pagado.
+    senaTimeoutTransferenciaMin: z.coerce.number().int().min(1).max(1440).optional(),
     cbu: z.string().optional(),
     alias: z.string().optional(),
     titular: z.string().optional(),

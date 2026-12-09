@@ -94,7 +94,7 @@ export function DatosTransferencia({
       )}
 
       <p className="text-sm text-amber-400">
-        Tenés {metodos.senaTimeoutMinutos} minutos para transferir y mandar el comprobante. Pasado
+        Tenés {metodos.senaTimeoutTransferenciaMinutos} minutos para transferir y mandar el comprobante. Pasado
         ese tiempo, el horario se libera.
       </p>
 

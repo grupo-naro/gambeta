@@ -15,6 +15,7 @@ export function ConfigForm({ config }: { config: Config }) {
     horaAperturaFinde: config.horaAperturaFinde, horaCierreFinde: config.horaCierreFinde,
     adminWhatsapp: config.adminWhatsapp,
     diasAnticipacionMax: config.diasAnticipacionMax != null ? String(config.diasAnticipacionMax) : '',
+    senaTimeoutTransferenciaMin: config.senaTimeoutTransferenciaMin != null ? String(config.senaTimeoutTransferenciaMin) : '',
     senaModo: 'FIJO',
     senaPorcentaje: String(config.senaPorcentaje), senaMontoFijo: String(Number(config.senaMontoFijo)),
     cbu: config.cbu, alias: config.alias, titular: config.titular,
@@ -35,7 +36,11 @@ export function ConfigForm({ config }: { config: Config }) {
         // Si el admin vació el campo, no viajó en el patch y el backend conservó el valor
         // anterior: repoblarlo desde la config recién guardada evita que el input quede vacío
         // mintiendo que no hay ningún límite cargado.
-        setF((p) => ({ ...p, diasAnticipacionMax: r.config.diasAnticipacionMax != null ? String(r.config.diasAnticipacionMax) : '' }));
+        setF((p) => ({
+          ...p,
+          diasAnticipacionMax: r.config.diasAnticipacionMax != null ? String(r.config.diasAnticipacionMax) : '',
+          senaTimeoutTransferenciaMin: r.config.senaTimeoutTransferenciaMin != null ? String(r.config.senaTimeoutTransferenciaMin) : '',
+        }));
       } else {
         toast.error(r.error);
       }
@@ -92,6 +97,10 @@ export function ConfigForm({ config }: { config: Config }) {
           <div className="space-y-1"><Label htmlFor="fijo">Monto de seña por defecto</Label>
             <Input id="fijo" type="number" min="0" value={f.senaMontoFijo} onChange={(e) => set('senaMontoFijo', e.target.value)} />
             <p className="text-xs text-neutral-600">Se usa cuando una cancha no tiene su propio monto de seña cargado.</p>
+          </div>
+          <div className="space-y-1"><Label htmlFor="transf-min">Plazo para pagar por transferencia (minutos)</Label>
+            <Input id="transf-min" type="number" min="1" max="1440" value={f.senaTimeoutTransferenciaMin} onChange={(e) => set('senaTimeoutTransferenciaMin', e.target.value)} />
+            <p className="text-xs text-neutral-600">Cuánto espera una reserva por transferencia antes de liberarse el horario si no llega el comprobante. Mercado Pago mantiene su plazo habitual.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1"><Label htmlFor="alias">Alias</Label><Input id="alias" value={f.alias} onChange={(e) => set('alias', e.target.value)} /></div>

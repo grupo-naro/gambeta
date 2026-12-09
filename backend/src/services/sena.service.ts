@@ -16,6 +16,8 @@ export interface DatosPago {
   transferenciaDisponible: boolean;
   /** Cuánto aguanta la reserva sin pagar antes de que el job libere el horario. */
   senaTimeoutMinutos: number;
+  /** Lo mismo, para las reservas que se pagan por transferencia (editable desde el panel). */
+  senaTimeoutTransferenciaMinutos: number;
   /** Cuántos días adelante puede reservar el público. El sitio recorta el calendario con esto. */
   diasAnticipacionMax: number;
   /** Primer día reservable por el público ("YYYY-MM-DD"), o vacío si ya no hay restricción. */
@@ -51,6 +53,7 @@ export const senaService = {
       // los datos, y duplicarla garantiza que se desincronicen.
       transferenciaDisponible: c.cbu.trim() !== '' || c.alias.trim() !== '',
       senaTimeoutMinutos: getEnv().SENA_TIMEOUT_MINUTOS,
+      senaTimeoutTransferenciaMinutos: c.senaTimeoutTransferenciaMin,
       diasAnticipacionMax: c.diasAnticipacionMax,
       reservasDesde: getEnv().RESERVAS_DESDE,
     };

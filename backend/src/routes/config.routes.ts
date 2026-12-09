@@ -16,6 +16,7 @@ const CAMPO_LABEL: Record<string, string> = {
   horaAperturaFinde: 'el horario de apertura (finde)', horaCierreFinde: 'el horario de cierre (finde)',
   adminWhatsapp: 'el WhatsApp del administrador',
   diasAnticipacionMax: 'la anticipación máxima para reservar',
+  senaTimeoutTransferenciaMin: 'el plazo de la seña por transferencia',
   senaModo: 'el modo de seña', senaPorcentaje: 'el porcentaje de seña', senaMontoFijo: 'el monto de seña',
   picoDesde: 'la franja pico (semana)', picoHasta: 'la franja pico (semana)',
   picoFindeDesde: 'la franja pico (finde)', picoFindeHasta: 'la franja pico (finde)',

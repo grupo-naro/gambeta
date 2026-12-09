@@ -368,6 +368,10 @@ model Configuracion {
   /// Cuántos días adelante puede reservar el público. El staff no tiene techo.
   /// La ventana es móvil e inclusiva: hoy .. hoy + este valor.
   diasAnticipacionMax Int      @default(7)
+  /// Cuántos minutos espera una reserva pagada por transferencia antes de que el job la libere.
+  /// Más que el de Mercado Pago (`SENA_TIMEOUT_MINUTOS`): el cliente tiene que abrir el homebanking
+  /// y mandar el comprobante.
+  senaTimeoutTransferenciaMin Int @default(45)
   actualizadoEn       DateTime @updatedAt
 }
 

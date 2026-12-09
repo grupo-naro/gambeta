@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import supertest from 'supertest';
 import { setupTestDb, teardownTestDb, resetTables, getPrisma } from '../helpers/db.js';
+import { reservaService } from '../../src/services/reserva.service.js';
 
 let app: any;
 let canchaId: string;
@@ -115,5 +116,41 @@ describe('vencidasSena', () => {
     const ids = (res.body as any[]).map((r: any) => r.id);
     expect(ids).toContain(old.id);
     expect(ids).not.toContain(fresh.id);
+  });
+});
+
+describe('vencidasSena según el método de pago', () => {
+  const crear = async (metodoSena: 'TRANSFERENCIA' | 'MERCADO_PAGO' | null, minutos: number, offsetH: number) => {
+    const ini = new Date(Date.now() + offsetH * 3600_000);
+    return getPrisma().reserva.create({
+      data: {
+        canchaId, clienteId, estado: 'ESPERANDO_SENA', esContacto: false, monto: 1000, metodoSena,
+        fechaInicio: ini, fechaFin: new Date(ini.getTime() + 3600_000),
+        creadoEn: new Date(Date.now() - minutos * 60_000),
+      },
+    });
+  };
+  const ids = async () => (await reservaService.vencidasSena()).map((r: any) => r.id);
+
+  it('transferencia: con el default (45) a los 40 min todavía no vence, a los 50 sí', async () => {
+    const a = await crear('TRANSFERENCIA', 40, 48);
+    const b = await crear('TRANSFERENCIA', 50, 72);
+    const v = await ids();
+    expect(v).not.toContain(a.id);
+    expect(v).toContain(b.id);
+  });
+
+  it('Mercado Pago y sin método siguen venciendo con el plazo general (30)', async () => {
+    const mp = await crear('MERCADO_PAGO', 40, 48);
+    const sin = await crear(null, 40, 72);
+    const v = await ids();
+    expect(v).toContain(mp.id);
+    expect(v).toContain(sin.id);
+  });
+
+  it('el plazo de transferencia sale de la configuración', async () => {
+    await getPrisma().configuracion.upsert({ where: { id: 'default' }, update: { senaTimeoutTransferenciaMin: 20 }, create: { id: 'default', senaTimeoutTransferenciaMin: 20 } });
+    const t = await crear('TRANSFERENCIA', 25, 48);
+    expect(await ids()).toContain(t.id);
   });
 });

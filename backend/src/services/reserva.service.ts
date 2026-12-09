@@ -604,9 +604,22 @@ export const reservaService = {
       }));
   },
 
-  vencidasSena: () => {
-    const min = getEnv().SENA_TIMEOUT_MINUTOS;
-    const limite = new Date(Date.now() - min * 60000);
-    return reservaRepo.list({ estado: 'ESPERANDO_SENA', creadoEn: { lt: limite } });
+  /**
+   * Reservas con la seña vencida. Las de transferencia tienen su propio plazo (editable en la
+   * config); el resto —Mercado Pago o sin método— usa el de entorno.
+   */
+  vencidasSena: async () => {
+    const cfg = await configService.get();
+    const ahora = Date.now();
+    const limiteGeneral = new Date(ahora - getEnv().SENA_TIMEOUT_MINUTOS * 60000);
+    const limiteTransf = new Date(ahora - cfg.senaTimeoutTransferenciaMin * 60000);
+    return reservaRepo.list({
+      estado: 'ESPERANDO_SENA',
+      OR: [
+        { metodoSena: 'TRANSFERENCIA', creadoEn: { lt: limiteTransf } },
+        { metodoSena: { not: 'TRANSFERENCIA' }, creadoEn: { lt: limiteGeneral } },
+        { metodoSena: null, creadoEn: { lt: limiteGeneral } },
+      ],
+    });
   },
 };

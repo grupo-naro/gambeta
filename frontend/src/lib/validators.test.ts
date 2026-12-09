@@ -289,3 +289,21 @@ describe('bloqueoSchema: evento con plata', () => {
   it('rechaza una seña mayor al valor', () => expect(bloqueoSchema.safeParse({ ...ev, valor: 50000, montoPagado: 60000, medioPago: 'EFECTIVO' }).success).toBe(false));
   it('rechaza una seña sin valor', () => expect(bloqueoSchema.safeParse({ ...ev, montoPagado: 1000, medioPago: 'EFECTIVO' }).success).toBe(false));
 });
+
+describe('configSchema: plazo de la seña por transferencia', () => {
+  const base = { horaApertura:'09:00', horaCierre:'23:00', horaAperturaFinde:'09:00', horaCierreFinde:'00:00', adminWhatsapp:'5491159582039', diasAnticipacionMax:'7', senaModo:'FIJO', senaPorcentaje:'50', senaMontoFijo:'5000', cbu:'', alias:'pago.x', titular:'Juan', alias2:'', cbu2:'', titular2:'', picoDesde:'', picoHasta:'', picoFindeDesde:'', picoFindeHasta:'' };
+  it('acepta un entero entre 1 y 1440 y lo convierte a número', () => {
+    const r = configSchema.safeParse({ ...base, senaTimeoutTransferenciaMin: '45' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.senaTimeoutTransferenciaMin).toBe(45);
+  });
+  it('vacío o ausente (backend viejo) no bloquea ni viaja', () => {
+    const r = configSchema.safeParse({ ...base, senaTimeoutTransferenciaMin: '' });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.senaTimeoutTransferenciaMin).toBeUndefined();
+    expect(configSchema.safeParse(base).success).toBe(true);
+  });
+  it('rechaza 0, decimales y más de 1440', () => {
+    for (const v of ['0', '1.5', '1441', 'abc']) expect(configSchema.safeParse({ ...base, senaTimeoutTransferenciaMin: v }).success).toBe(false);
+  });
+});

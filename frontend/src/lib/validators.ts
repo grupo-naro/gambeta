@@ -55,6 +55,9 @@ const hhmmOrEmpty = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, 'Hora invá
 const diasAnticipacionMaxOrEmpty = z.string().optional()
   .transform((s) => (s === undefined || s === '' ? undefined : Number(s)))
   .refine((n) => n === undefined || (Number.isInteger(n) && n >= 1 && n <= 365), 'Tiene que ser un entero entre 1 y 365 días');
+const senaTimeoutTransferenciaMinOrEmpty = z.string().optional()
+  .transform((s) => (s === undefined || s === '' ? undefined : Number(s)))
+  .refine((n) => n === undefined || (Number.isInteger(n) && n >= 1 && n <= 1440), 'El plazo de transferencia tiene que ser un entero entre 1 y 1440 minutos');
 export const configSchema = z.object({
   horaApertura: hhmm,
   horaCierre: hhmm,
@@ -62,6 +65,7 @@ export const configSchema = z.object({
   horaCierreFinde: hhmm,
   adminWhatsapp: z.string().min(8, 'WhatsApp inválido'),
   diasAnticipacionMax: diasAnticipacionMaxOrEmpty,
+  senaTimeoutTransferenciaMin: senaTimeoutTransferenciaMinOrEmpty,
   senaModo: z.enum(['PORCENTAJE', 'FIJO']),
   senaPorcentaje: z.coerce.number().int().min(0).max(100),
   senaMontoFijo: z.coerce.number().nonnegative(),

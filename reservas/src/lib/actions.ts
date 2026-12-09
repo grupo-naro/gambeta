@@ -7,6 +7,8 @@ import type { Deporte, EstadoPagoReserva, Grilla, MetodoSena, MetodosPago, Prefe
 // Default del backend cuando `SENA_TIMEOUT_MINUTOS` no está seteado (ver `src/config/env.ts`).
 // Se usa acá si el backend es viejo y no manda `senaTimeoutMinutos` en absoluto.
 const SENA_TIMEOUT_MINUTOS_DEFAULT = 30;
+// Idem para el plazo de transferencia (default de `Configuracion.senaTimeoutTransferenciaMin`).
+const SENA_TIMEOUT_TRANSFERENCIA_DEFAULT = 45;
 // Default cuando el backend no responde o es viejo y no manda `diasAnticipacionMax`.
 const DIAS_ANTICIPACION_DEFAULT = 7;
 
@@ -29,6 +31,7 @@ export async function getMetodosPago(): Promise<MetodosPago> {
   const vacio: MetodosPago = {
     mercadoPago: false, transferencia: false,
     cbu: '', alias: '', titular: '', adminWhatsapp: '', senaTimeoutMinutos: SENA_TIMEOUT_MINUTOS_DEFAULT,
+    senaTimeoutTransferenciaMinutos: SENA_TIMEOUT_TRANSFERENCIA_DEFAULT,
     diasAnticipacionMax: DIAS_ANTICIPACION_DEFAULT,
     reservasDesde: '',
   };
@@ -36,7 +39,7 @@ export async function getMetodosPago(): Promise<MetodosPago> {
     const d = await apiReservas<{
       cobrosOnline?: boolean; transferenciaDisponible?: boolean;
       cbu?: string; alias?: string; titular?: string;
-      adminWhatsapp?: string; senaTimeoutMinutos?: number; diasAnticipacionMax?: number;
+      adminWhatsapp?: string; senaTimeoutMinutos?: number; senaTimeoutTransferenciaMinutos?: number; diasAnticipacionMax?: number;
       reservasDesde?: string;
     }>('/config/sena');
     return {
@@ -46,6 +49,7 @@ export async function getMetodosPago(): Promise<MetodosPago> {
       adminWhatsapp: d.adminWhatsapp ?? '',
       // Si el backend es viejo y no manda el plazo, cae al default del backend.
       senaTimeoutMinutos: d.senaTimeoutMinutos ?? SENA_TIMEOUT_MINUTOS_DEFAULT,
+      senaTimeoutTransferenciaMinutos: d.senaTimeoutTransferenciaMinutos ?? SENA_TIMEOUT_TRANSFERENCIA_DEFAULT,
       // Default 7 y no 0: si el backend no contesta o es viejo, el sitio se cae a la ventana
       // esperada en vez de apagar el calendario entero. `??` no alcanza acá: un 0 (o un negativo,
       // cargado a mano en la DB) no es nullish y pasaría derecho, dejando el selector con un solo
