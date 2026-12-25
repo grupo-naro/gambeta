@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { setupTestDb, teardownTestDb, resetTables, getPrisma } from '../helpers/db.js';
 import supertest from 'supertest';
 import { signAdminToken } from '../../src/services/auth.service.js';
+import { hoyEnTz } from '../../src/utils/tz.js';
+import { getEnv } from '../../src/config/env.js';
 import { bloqueoService } from '../../src/services/bloqueo.service.js';
 
 let adminId: string; let canchaId: string; let claseId: string;
@@ -140,5 +142,56 @@ describe('carga rápida de varios meses', () => {
     const ok = await auth(supertest(app).put(`/bloqueos/${claseId}/meses`)).send({ meses: ['2030-04', '2030-05'], monto: 1000 });
     expect(ok.status).toBe(200);
     expect(ok.body.guardadas).toEqual(['2030-04', '2030-05']);
+  });
+});
+
+// Cambiar el valor rige desde el mes actual. Fechas relativas a hoy: el mes actual es el que corta.
+const sumarM = (ym: string, n: number) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+describe('cambiar el valor de la clase', () => {
+  let act: string; let viva: string;
+  beforeEach(async () => {
+    act = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+    viva = (await bloqueoService.crear({
+      canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 3, horaInicio: '20:00', horaFin: '21:00', nota: 'Clase viva',
+      vigenciaDesde: sumarM(act, -3) + '-01', vigenciaHasta: sumarM(act, 2) + '-28', valor: 50000,
+    }, adminId)).id;
+  });
+  const montos = async () => (await bloqueoService.meses(viva, { desde: sumarM(act, -3), hasta: sumarM(act, 2) })).meses.map((m) => [m.mes, m.monto]);
+
+  it('al subir el valor los meses pasados conservan el valor viejo y los demás toman el nuevo', async () => {
+    await bloqueoService.editar(viva, { valor: 60000 });
+    expect(await montos()).toEqual([
+      [sumarM(act, -3), 50000], [sumarM(act, -2), 50000], [sumarM(act, -1), 50000],
+      [act, 60000], [sumarM(act, 1), 60000], [sumarM(act, 2), 60000],
+    ]);
+  });
+
+  it('un mes pasado pago no vuelve a aparecer con deuda', async () => {
+    const pasado = sumarM(act, -1);
+    await bloqueoService.registrarCobro(viva, { monto: 50000, medio: 'EFECTIVO', mes: pasado }, adminId);
+    await bloqueoService.editar(viva, { valor: 60000 });
+    const m = (await bloqueoService.meses(viva, { desde: pasado, hasta: pasado })).meses[0];
+    expect(m).toMatchObject({ monto: 50000, saldo: 0 });
+  });
+
+  it('no pisa un monto propio ya cargado', async () => {
+    await bloqueoService.fijarMontoMes(viva, sumarM(act, -2), 20000);
+    await bloqueoService.editar(viva, { valor: 60000 });
+    expect((await montos()).find(([m]) => m === sumarM(act, -2))![1]).toBe(20000);
+  });
+
+  it('sin fecha Desde cuenta desde el mes de creación: no inventa meses anteriores', async () => {
+    const sinDesde = (await bloqueoService.crear({
+      canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 5, horaInicio: '20:00', horaFin: '21:00', nota: 'Sin desde', valor: 50000,
+    }, adminId)).id;
+    await bloqueoService.editar(sinDesde, { valor: 60000 });
+    expect(await getPrisma().bloqueoMesMonto.count({ where: { bloqueoId: sinDesde } })).toBe(0);
+  });
+
+  it('el control de "no menor a lo cobrado" ignora meses pasados y mira el actual sin monto propio', async () => {
+    await bloqueoService.registrarCobro(viva, { monto: 50000, medio: 'EFECTIVO', mes: sumarM(act, -1) }, adminId);
+    await expect(bloqueoService.editar(viva, { valor: 40000 })).resolves.toBeDefined();
+    await bloqueoService.registrarCobro(viva, { monto: 40000, medio: 'EFECTIVO', mes: act }, adminId);
+    await expect(bloqueoService.editar(viva, { valor: 30000 })).rejects.toThrow(/\$40\.000/);
   });
 });

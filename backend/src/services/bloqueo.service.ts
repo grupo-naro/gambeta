@@ -129,15 +129,29 @@ export const bloqueoService = {
     if (nuevo.canchaId !== b.canchaId && !(await prisma.cancha.findUnique({ where: { id: nuevo.canchaId }, select: { id: true } }))) throw NotFound('Cancha', nuevo.canchaId);
 
     let valor: number | null = b.valor == null ? null : Number(b.valor);
+    const mesActual = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+    const propios = await montosDeMeses(id);
+    const mesesAFijar: { bloqueoId: string; mes: Date; monto: number }[] = [];
     if (c.valor !== undefined) {
       if (b.recurrente && c.valor !== null && (c.motivo ?? b.motivo) !== 'ENTRENAMIENTO') throw BusinessRule('El valor en un bloqueo recurrente solo aplica a entrenamientos');
       const total = (await cobroRepo.sumByBloqueos([id])).get(id) ?? 0;
       if (c.valor === null && b.valor != null && total > 0) throw BusinessRule('No se puede sacar el valor: ya tiene cobros. Anulalos primero.');
-      // Evento puntual: contra lo cobrado en total. Entrenamiento: contra el mes en el que más se cobró.
-      const cobrado = b.recurrente ? Math.max(0, ...(await cobroRepo.sumByBloqueoPorMes(id)).values()) : total;
+      // Evento puntual: contra lo cobrado en total. Entrenamiento: contra el mes en el que más se cobró,
+      // pero solo entre los meses que van a tomar el valor nuevo (desde el actual, sin monto propio).
+      const cobrado = b.recurrente
+        ? Math.max(0, ...[...(await cobroRepo.sumByBloqueoPorMes(id)).entries()].filter(([m]) => m >= mesActual && !propios.has(m)).map(([, v]) => v))
+        : total;
       if (c.valor !== null && c.valor < cobrado) throw BusinessRule(b.recurrente
         ? `El valor mensual no puede ser menor a lo ya cobrado en un mes (${plata(cobrado)})`
         : `El valor no puede ser menor a lo ya cobrado (${plata(cobrado)})`);
+      // Cambiar el valor de una clase rige desde el mes actual: los meses anteriores sin monto propio
+      // se quedan con el valor viejo para que no cambie lo que se debía o ya se pagó.
+      if (b.recurrente && b.motivo === 'ENTRENAMIENTO' && valor != null && c.valor !== null && c.valor !== valor) {
+        const inicio = b.vigenciaDesde ? ymdDe(b.vigenciaDesde).slice(0, 7) : b.creadoEn.toLocaleDateString('en-CA', { timeZone: getEnv().TZ_NEGOCIO }).slice(0, 7);
+        for (let m = inicio, i = 0; m < mesActual && i < 60; m = sumarMeses(m, 1), i++) {
+          if (mesEnPeriodo(b, m) && !propios.has(m)) mesesAFijar.push({ bloqueoId: id, mes: new Date(m + '-01T00:00:00.000Z'), monto: valor });
+        }
+      }
       valor = c.valor;
     }
 
@@ -163,6 +177,9 @@ export const bloqueoService = {
       }
     }
 
+    // Primero se congelan los meses pasados con el valor viejo; si el update fallara, esas filas igual
+    // dicen lo mismo que ya valían esos meses, así que no cambia nada.
+    if (mesesAFijar.length > 0) await prisma.bloqueoMesMonto.createMany({ data: mesesAFijar, skipDuplicates: true });
     const actualizado = await prisma.bloqueo.update({
       where: { id },
       data: {
