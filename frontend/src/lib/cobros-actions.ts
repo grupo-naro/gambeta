@@ -54,3 +54,26 @@ export async function registrarCobroBloqueo(bloqueoId: string, input: { monto: n
 export async function anularCobro(id: string): Promise<Result> {
   return run(() => apiFetch(`/cobros/${id}`, { method: 'DELETE' }));
 }
+
+// Cobro por mes de un turno fijo (el que tiene valor mensual): mismos meses y pagos que la academia.
+export async function getMesesFijo(id: string, desde?: string, hasta?: string): Promise<MesesBloqueo> {
+  const q = desde && hasta ? `?desde=${desde}&hasta=${hasta}` : '';
+  return apiFetch<MesesBloqueo>(`/turnos-fijos/${id}/meses${q}`);
+}
+/** El monto de un mes de un fijo (0 = sin cargo). */
+export async function fijarMontoMesFijo(id: string, mes: string, monto: number): Promise<Result> {
+  return run(() => apiFetch(`/turnos-fijos/${id}/meses/${mes}`, { method: 'PUT', body: JSON.stringify({ monto }) }));
+}
+/** El mismo monto en varios meses. Los que no se pueden vuelven en `omitidas`, con el mes en `fecha`. */
+export async function fijarMontoVariosMesesFijo(id: string, meses: string[], monto: number):
+  Promise<{ ok: true; guardadas: string[]; omitidas: { fecha: string; motivo: string }[] } | { ok: false; error: string }> {
+  try {
+    const r = await apiFetch<{ guardadas: string[]; omitidas: { fecha: string; motivo: string }[] }>(`/turnos-fijos/${id}/meses`, { method: 'PUT', body: JSON.stringify({ meses, monto }) });
+    revalidatePath('/turnos-fijos'); revalidatePath('/caja');
+    return { ok: true, ...r };
+  } catch (e) { return { ok: false, error: e instanceof ApiError ? e.message : 'Error inesperado' }; }
+}
+/** Un pago (en partes si hace falta) de un mes de un fijo. */
+export async function cobrarMesFijo(id: string, mes: string, input: { monto: number; medio: MedioPago }): Promise<Result> {
+  return run(() => apiFetch(`/turnos-fijos/${id}/meses/${mes}/cobros`, { method: 'POST', body: JSON.stringify(input) }));
+}

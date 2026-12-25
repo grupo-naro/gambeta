@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm';
-import { anularCobro, fijarMontoMesBloqueo, fijarMontoVariosMesesBloqueo, getMesesBloqueo, registrarCobroBloqueo } from '@/lib/cobros-actions';
+import { mesesApiBloqueo, type MesesApi } from '@/lib/meses-api';
 import { estadoMes, etiquetaMes, proximosMeses, type MesBloqueo, type MesesBloqueo } from '@/lib/meses-bloqueo';
 import { hoyAR } from '@/lib/fecha';
 import type { MedioPago } from '@/lib/types';
@@ -28,7 +28,7 @@ function sumarMes(ym: string, n: number): string {
  * Cobro por mes de una clase de la academia: cada mes con su monto editable (arranca con el valor de la
  * clase), si pagó o no, y el pago en efectivo o transferencia, también en partes. Como el de semanas.
  */
-export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { bloqueoId: string | null; titulo: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange, api = mesesApiBloqueo }: { bloqueoId: string | null; titulo: string; open: boolean; onOpenChange: (o: boolean) => void; api?: MesesApi }) {
   const mesActual = hoyAR().slice(0, 7);
   const [centro, setCentro] = useState(mesActual);
   const [data, setData] = useState<MesesBloqueo | null>(null);
@@ -37,11 +37,11 @@ export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { 
   useEffect(() => {
     if (!open || !bloqueoId) return;
     let cancelled = false;
-    getMesesBloqueo(bloqueoId, sumarMes(centro, -5), sumarMes(centro, 1))
+    api.getMeses(bloqueoId, sumarMes(centro, -5), sumarMes(centro, 1))
       .then((d) => { if (!cancelled) setData(d); })
       .catch(() => { if (!cancelled) toast.error('No pude cargar los meses'); });
     return () => { cancelled = true; };
-  }, [open, bloqueoId, centro, version]);
+  }, [open, bloqueoId, centro, version, api]);
 
   function handleOpenChange(next: boolean) {
     if (!next) { setData(null); setCentro(mesActual); }
@@ -69,10 +69,10 @@ export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { 
           <p className="text-sm text-neutral-600">No hay meses en este período.</p>
         ) : (
           <>
-            <CargaRapida bloqueoId={bloqueoId!} mesActual={mesActual} onCambio={recargar} />
+            <CargaRapida api={api} bloqueoId={bloqueoId!} mesActual={mesActual} onCambio={recargar} />
             <p className="text-xs text-muted-foreground">{debe === 0 ? 'No hay meses con deuda en esta vista.' : `${debe} ${debe === 1 ? 'mes con deuda' : 'meses con deuda'}.`} Poné el monto de cada mes y registrá lo que pagó. Con $0 el mes no se cobra.</p>
             <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
-              {meses.map((m) => <FilaMes key={`${m.mes}-${m.monto}-${m.pagado}`} bloqueoId={bloqueoId!} m={m} onCambio={recargar} />)}
+              {meses.map((m) => <FilaMes key={`${m.mes}-${m.monto}-${m.pagado}`} api={api} bloqueoId={bloqueoId!} m={m} onCambio={recargar} />)}
             </ul>
           </>
         )}
@@ -82,7 +82,7 @@ export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { 
 }
 
 /** "Poner $50.000 a los próximos 3 meses": un solo monto para varios meses, desde el actual. */
-function CargaRapida({ bloqueoId, mesActual, onCambio }: { bloqueoId: string; mesActual: string; onCambio: () => void }) {
+function CargaRapida({ api, bloqueoId, mesActual, onCambio }: { api: MesesApi; bloqueoId: string; mesActual: string; onCambio: () => void }) {
   const [monto, setMonto] = useState('');
   const [cantidad, setCantidad] = useState('3');
   const [pending, start] = useTransition();
@@ -91,7 +91,7 @@ function CargaRapida({ bloqueoId, mesActual, onCambio }: { bloqueoId: string; me
 
   function aplicar() {
     start(async () => {
-      const r = await fijarMontoVariosMesesBloqueo(bloqueoId, destino, Number(monto));
+      const r = await api.fijarVarios(bloqueoId, destino, Number(monto));
       if (!r.ok) { toast.error(r.error); return; }
       toast.success(`Monto puesto en ${r.guardadas.length} ${r.guardadas.length === 1 ? 'mes' : 'meses'}`);
       if (r.omitidas.length > 0) toast.warning(`No se pudo en ${r.omitidas.map((o) => etiquetaMes(o.fecha)).join(', ')}: ${r.omitidas[0].motivo}`, { duration: 10000 });
@@ -115,7 +115,7 @@ function CargaRapida({ bloqueoId, mesActual, onCambio }: { bloqueoId: string; me
   );
 }
 
-function FilaMes({ bloqueoId, m, onCambio }: { bloqueoId: string; m: MesBloqueo; onCambio: () => void }) {
+function FilaMes({ api, bloqueoId, m, onCambio }: { api: MesesApi; bloqueoId: string; m: MesBloqueo; onCambio: () => void }) {
   const [monto, setMonto] = useState(String(m.monto));
   const [pagando, setPagando] = useState(false);
   const [aPagar, setAPagar] = useState(String(m.saldo));
@@ -129,20 +129,20 @@ function FilaMes({ bloqueoId, m, onCambio }: { bloqueoId: string; m: MesBloqueo;
 
   function guardar() {
     start(async () => {
-      const r = await fijarMontoMesBloqueo(bloqueoId, m.mes, nuevo);
+      const r = await api.fijarMonto(bloqueoId, m.mes, nuevo);
       if (r.ok) { toast.success('Monto guardado'); onCambio(); } else toast.error(r.error);
     });
   }
   function pagar(medio: MedioPago) {
     start(async () => {
-      const r = await registrarCobroBloqueo(bloqueoId, { monto: importe, medio, mes: m.mes });
+      const r = await api.cobrar(bloqueoId, m.mes, { monto: importe, medio });
       if (r.ok) { toast.success(`Pago registrado (${MEDIO_LABEL[medio].toLowerCase()})`); setPagando(false); onCambio(); } else toast.error(r.error);
     });
   }
   async function anular(c: MesBloqueo['cobros'][number]) {
     if (!(await confirm({ title: '¿Anular el pago?', description: `Se anula el pago de ${money(c.monto)} (${MEDIO_LABEL[c.medio].toLowerCase()}) de ${etiquetaMes(m.mes)}.`, confirmLabel: 'Anular pago', destructive: true }))) return;
     start(async () => {
-      const r = await anularCobro(c.id);
+      const r = await api.anular(c.id);
       if (r.ok) { toast.success('Pago anulado'); onCambio(); } else toast.error(r.error);
     });
   }

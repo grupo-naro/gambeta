@@ -41,6 +41,7 @@ export function TurnoFijoDialog({
   const [vigenciaDesde, setVigenciaDesde] = useState('');
   const [vigenciaHasta, setVigenciaHasta] = useState('');
   const [montoAbono, setMontoAbono] = useState('');
+  const [montoMensual, setMontoMensual] = useState('');
   const [medioAbono, setMedioAbono] = useState<'EFECTIVO' | 'TRANSFERENCIA'>('EFECTIVO');
   // Por defecto paga todo el abono. Si no, se carga cuánto pagó ahora y el resto queda de saldo.
   const [pagoParcial, setPagoParcial] = useState(false);
@@ -61,6 +62,7 @@ export function TurnoFijoDialog({
       setVigenciaDesde('');
       setVigenciaHasta('');
       setMontoAbono('');
+      setMontoMensual('');
       setMedioAbono('EFECTIVO');
       setPagoParcial(false);
       setMontoPagado('');
@@ -85,6 +87,7 @@ export function TurnoFijoDialog({
         if (Number(montoPagado) > monto) { toast.error('Lo pagado no puede superar el monto del abono'); return; }
       }
     }
+    if (modo === 'mensual' && !(Number(montoMensual) > 0)) { toast.error('Ingresá el valor de cada mes'); return; }
     start(async () => {
       // Con abono van los cuatro campos juntos (período, monto y medio); por semana va solo el período, si se puso.
       // Mandar campos vacíos haría fallar el validador del backend.
@@ -94,6 +97,7 @@ export function TurnoFijoDialog({
             // Sin montoPagado el backend asume que pagó el total.
             ...(pagoParcial ? { montoPagado: Number(montoPagado) } : {}),
           }
+        : modo === 'mensual' ? { vigenciaDesde, vigenciaHasta, montoMensual: Number(montoMensual) }
         : periodoParaEnviar(vigenciaDesde, vigenciaHasta);
       const r = await crearTurnoFijo({ ...parsed.data, ...abono });
       if (r.ok) { toast.success('Turno fijo creado'); onOpenChange(false); }
@@ -149,8 +153,8 @@ export function TurnoFijoDialog({
           </div>
           <div className="space-y-1">
             <Label>¿Cómo paga?</Label>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pago">
-              {([['semana', 'Paga por semana'], ['mes', 'Paga por mes (abono)']] as const).map(([v, label]) => (
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Forma de pago">
+              {([['semana', 'Por semana'], ['mensual', 'Por mes'], ['mes', 'Abono único']] as const).map(([v, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={modo === v} onClick={() => setModo(v)}
                   className={`rounded-md border px-3 py-2 text-sm font-medium ${modo === v ? 'border-emerald-600 bg-emerald-50' : 'border-neutral-300'}`}>
                   {label}
@@ -173,6 +177,28 @@ export function TurnoFijoDialog({
                   <Label htmlFor="sem-hasta">Hasta (opcional)</Label>
                   <input id="sem-hasta" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
                 </div>
+              </div>
+            </div>
+          )}
+          {modo === 'mensual' && (
+            <div className="space-y-3 rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">
+                Cada mes del período se cobra por separado: después, en &quot;Cobros por mes&quot;, ponés el monto de cada mes y si pagó. Los turnos salen $0. Si más adelante alargás el período, aparecen los meses nuevos.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="men-desde">Desde</Label>
+                  <input id="men-desde" type="date" value={vigenciaDesde} onChange={(e) => setVigenciaDesde(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="men-hasta">Hasta</Label>
+                  <input id="men-hasta" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="men-monto">Valor de cada mes</Label>
+                <Input id="men-monto" type="number" min={1} value={montoMensual} onChange={(e) => setMontoMensual(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Cada mes se puede cambiar después.</p>
               </div>
             </div>
           )}

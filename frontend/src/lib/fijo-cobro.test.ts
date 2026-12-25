@@ -8,6 +8,11 @@ describe('errorPeriodoFijo', () => {
     expect(errorPeriodoFijo('mes', '2026-12-31', '2026-12-01')).toMatch(/invertido/);
     expect(errorPeriodoFijo('mes', '2026-12-01', '2026-12-31')).toBeNull();
   });
+  it('por mes (valor mensual): el período es obligatorio y no puede estar invertido', () => {
+    expect(errorPeriodoFijo('mensual', '', '')).toMatch(/período del cobro mensual/);
+    expect(errorPeriodoFijo('mensual', '2026-12-31', '2026-12-01')).toMatch(/invertido/);
+    expect(errorPeriodoFijo('mensual', '2026-01-01', '2026-12-31')).toBeNull();
+  });
   it('por semana: el período es opcional, pero si se pone van las dos fechas y en orden', () => {
     expect(errorPeriodoFijo('semana', '', '')).toBeNull();
     expect(errorPeriodoFijo('semana', '2026-12-01', '')).toMatch(/las dos fechas/);

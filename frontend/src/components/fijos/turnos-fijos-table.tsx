@@ -12,6 +12,8 @@ import { TurnoFijoDialog } from './turno-fijo-dialog';
 import { ExcepcionDialog } from './excepcion-dialog';
 import { CobrosDialog } from '@/components/reservas/cobros-dialog';
 import { SemanasDialog } from '@/components/semanas/semanas-dialog';
+import { MesesBloqueoDialog } from '@/components/bloqueos/meses-bloqueo-dialog';
+import { mesesApiFijo } from '@/lib/meses-api';
 import { EditarTurnoFijoDialog } from './editar-turno-fijo-dialog';
 import { eliminarTurnoFijo, desactivarTurnoFijo, pasarFijoASemanal } from '@/lib/fijos-actions';
 import { hoyAR } from '@/lib/fecha';
@@ -57,6 +59,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
   const [cobrosFijoId, setCobrosFijoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<TurnoFijo | null>(null);
   const [semanasDe, setSemanasDe] = useState<TurnoFijo | null>(null);
+  const [mesesDe, setMesesDe] = useState<TurnoFijo | null>(null);
   const [pending, start] = useTransition();
   const confirm = useConfirm();
 
@@ -65,13 +68,13 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
     start(async () => { const r = await fn(); if (r.ok) { toast.success(okMsg); if (close) setSeleccion(null); } else { toast.error(r.error ?? 'Error'); } });
   }
   async function eliminar(t: TurnoFijo) {
-    if (await confirm({ title: '¿Eliminar el turno fijo?', description: `Vas a eliminar el turno fijo de ${t.clienteNombre}. No se puede deshacer.${t.montoAbono != null ? ' El abono ya cobrado se conserva en la caja.' : ''}`, confirmLabel: 'Eliminar', destructive: true })) {
+    if (await confirm({ title: '¿Eliminar el turno fijo?', description: `Vas a eliminar el turno fijo de ${t.clienteNombre}. No se puede deshacer.${t.montoAbono != null || t.montoMensual != null ? ' Lo ya cobrado se conserva en la caja.' : ''}`, confirmLabel: 'Eliminar', destructive: true })) {
       act(() => eliminarTurnoFijo(t.id), 'Turno fijo eliminado', true);
     }
   }
   async function pasarASemanal(t: TurnoFijo) {
     setSeleccion(null);
-    if (await confirm({ title: '¿Pasar a cobro por semana?', description: `El turno de ${t.clienteNombre} deja de cobrar un abono y pasa a cobrarse semana por semana. Lo ya cobrado del abono se conserva en la caja. No se puede volver al abono.${t.vigenciaHasta ? ` Ojo: el turno sigue figurando solo hasta el ${t.vigenciaHasta.split('-').reverse().join('/')} (fin del período del abono); si va a seguir, cambiá el período desde Editar.` : ''}`, confirmLabel: 'Pasar a semanal' })) {
+    if (await confirm({ title: '¿Pasar a cobro por semana?', description: `El turno de ${t.clienteNombre} deja de cobrar ${t.montoMensual != null ? 'por mes' : 'un abono'} y pasa a cobrarse semana por semana. Lo ya cobrado se conserva en la caja. No se puede volver atrás.${t.vigenciaHasta ? ` Ojo: el turno sigue figurando solo hasta el ${t.vigenciaHasta.split('-').reverse().join('/')} (fin del período); si va a seguir, cambiá el período desde Editar.` : ''}`, confirmLabel: 'Pasar a semanal' })) {
       act(() => pasarFijoASemanal(t.id), 'Ahora cobra por semana', true);
     }
   }
@@ -140,6 +143,9 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
               <SheetTitle>{seleccion.clienteNombre}{abonoVencido(seleccion) && <BadgeAbonoVencido />}</SheetTitle>
               <p className="text-sm text-neutral-600">{seleccion.cancha?.nombre ?? '—'} · {DIAS[seleccion.diaSemana] ?? seleccion.diaSemana} {seleccion.horaInicio}–{seleccion.horaFin}</p>
               {seleccion.nota && <p className="text-sm text-neutral-600">Nota: {seleccion.nota}</p>}
+              {seleccion.montoMensual != null && (
+                <p className="text-sm text-neutral-600">Cobra por mes · {money(seleccion.montoMensual)} por mes{seleccion.vigenciaDesde && seleccion.vigenciaHasta ? ` · del ${seleccion.vigenciaDesde.split('-').reverse().join('/')} al ${seleccion.vigenciaHasta.split('-').reverse().join('/')}` : ''}</p>
+              )}
               {seleccion.montoAbono != null && (
                 <p className="text-sm text-neutral-600">
                   Abono {money(seleccion.montoAbono)} · pagado {money(Number(seleccion.abonoPagado ?? 0))}
@@ -154,10 +160,12 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
             <div className="flex flex-col gap-2">
               {seleccion.montoAbono != null ? (
                 <Button className="h-11 w-full" disabled={pending} onClick={() => { setCobrosFijoId(seleccion.id); setSeleccion(null); }}>Cobros del abono</Button>
+              ) : seleccion.montoMensual != null ? (
+                <Button className="h-11 w-full" disabled={pending} onClick={() => { setMesesDe(seleccion); setSeleccion(null); }}>Cobros por mes</Button>
               ) : (
                 <Button className="h-11 w-full" disabled={pending} onClick={() => { setSemanasDe(seleccion); setSeleccion(null); }}>Cobro por semana</Button>
               )}
-              {seleccion.montoAbono != null && (
+              {(seleccion.montoAbono != null || seleccion.montoMensual != null) && (
                 <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => void pasarASemanal(seleccion)}>Pasar a cobro por semana</Button>
               )}
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditando(seleccion); setSeleccion(null); }}>Editar</Button>
@@ -172,6 +180,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
       </Sheet>
 
       <SemanasDialog key={semanasDe?.id ?? 'none'} tipo="turnos-fijos" id={semanasDe?.id ?? null} titulo={semanasDe ? `${semanasDe.clienteNombre} · ${semanasDe.cancha?.nombre ?? '—'} · ${DIAS[semanasDe.diaSemana] ?? semanasDe.diaSemana} ${semanasDe.horaInicio}–${semanasDe.horaFin}` : ''} open={semanasDe !== null} onOpenChange={(o) => { if (!o) setSemanasDe(null); }} />
+      <MesesBloqueoDialog key={`m-${mesesDe?.id ?? 'none'}`} api={mesesApiFijo} bloqueoId={mesesDe?.id ?? null} titulo={mesesDe ? `${mesesDe.clienteNombre} · ${mesesDe.cancha?.nombre ?? '—'} · ${DIAS[mesesDe.diaSemana] ?? mesesDe.diaSemana} ${mesesDe.horaInicio}–${mesesDe.horaFin}` : ''} open={mesesDe !== null} onOpenChange={(o) => { if (!o) setMesesDe(null); }} />
       <CobrosDialog fijoId={cobrosFijoId} open={cobrosFijoId !== null} onOpenChange={(o) => { if (!o) setCobrosFijoId(null); }} />
       {editando && <EditarTurnoFijoDialog key={editando.id} turno={editando} canchas={canchas} onClose={() => setEditando(null)} />}
       <TurnoFijoDialog open={dialogOpen} onOpenChange={setDialogOpen} canchas={canchas} />

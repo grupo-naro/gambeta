@@ -28,6 +28,7 @@ export function EditarTurnoFijoDialog({
   onClose: () => void;
 }) {
   const tieneAbono = turno.montoAbono != null;
+  const tieneMensual = turno.montoMensual != null;
   const [canchaId, setCanchaId] = useState(turno.canchaId);
   const [diaSemana, setDiaSemana] = useState(String(turno.diaSemana));
   const [horaInicio, setHoraInicio] = useState(turno.horaInicio);
@@ -38,6 +39,7 @@ export function EditarTurnoFijoDialog({
   const [vigenciaDesde, setVigenciaDesde] = useState(turno.vigenciaDesde ?? '');
   const [vigenciaHasta, setVigenciaHasta] = useState(turno.vigenciaHasta ?? '');
   const [montoAbono, setMontoAbono] = useState(turno.montoAbono != null ? String(turno.montoAbono) : '');
+  const [montoMensual, setMontoMensual] = useState(turno.montoMensual != null ? String(turno.montoMensual) : '');
   const [pending, start] = useTransition();
 
   function submit() {
@@ -46,12 +48,15 @@ export function EditarTurnoFijoDialog({
     if (!hi || !hf) { toast.error('Hora inválida. Usá formato 24h, ej: 21:00'); return; }
     const parsed = turnoFijoSchema.safeParse({ canchaId, clienteNombre, whatsapp, diaSemana, horaInicio: hi, horaFin: hf, nota: nota.trim() });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    const errPeriodo = errorPeriodoFijo(tieneAbono ? 'mes' : 'semana', vigenciaDesde, vigenciaHasta);
+    const errPeriodo = errorPeriodoFijo(tieneAbono ? 'mes' : tieneMensual ? 'mensual' : 'semana', vigenciaDesde, vigenciaHasta);
     if (errPeriodo) { toast.error(errPeriodo); return; }
     if (tieneAbono && !(Number(montoAbono) > 0)) { toast.error('Ingresá el monto del abono'); return; }
+    if (tieneMensual && !(Number(montoMensual) > 0)) { toast.error('Ingresá el valor de cada mes'); return; }
     start(async () => {
       // El monto solo se manda si el fijo tiene abono (el backend rechaza editarlo si no); el período, siempre.
-      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) } : periodoParaEditar(vigenciaDesde, vigenciaHasta);
+      const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) }
+        : tieneMensual ? { vigenciaDesde, vigenciaHasta, montoMensual: Number(montoMensual) }
+        : periodoParaEditar(vigenciaDesde, vigenciaHasta);
       const r = await editarTurnoFijo(turno.id, { ...parsed.data, ...abono });
       if (r.ok) {
         toast.success(r.turnosCancelados > 0
@@ -133,7 +138,28 @@ export function EditarTurnoFijoDialog({
               </div>
             </div>
           )}
-          {!tieneAbono && (
+          {tieneMensual && (
+            <div className="space-y-3 rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">
+                Cobra por mes. Para seguir cobrando más meses, alargá el &quot;Hasta&quot;. Cambiar el valor rige desde el mes actual: los meses anteriores se quedan como estaban. Los pagos y el monto de cada mes se ven en &quot;Cobros por mes&quot;.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="ef-desde-m">Desde</Label>
+                  <input id="ef-desde-m" type="date" value={vigenciaDesde} onChange={(e) => setVigenciaDesde(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ef-hasta-m">Hasta</Label>
+                  <input id="ef-hasta-m" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="ef-monto-m">Valor de cada mes</Label>
+                <Input id="ef-monto-m" type="number" min={1} value={montoMensual} onChange={(e) => setMontoMensual(e.target.value)} />
+              </div>
+            </div>
+          )}
+          {!tieneAbono && !tieneMensual && (
             <div className="space-y-3 rounded-md border p-3">
               <p className="text-xs text-muted-foreground">
                 Cobra por semana. Período opcional (ej. todo diciembre): fuera de esas fechas el turno no figura. Sin fechas queda todo el año.

@@ -25,6 +25,8 @@ type FijoInput = {
   vigenciaDesde?: string; vigenciaHasta?: string; montoAbono?: number; medioAbono?: 'EFECTIVO' | 'TRANSFERENCIA';
   // Cuánto pagó ahora del abono. Sin él el backend asume que pagó el total.
   montoPagado?: number;
+  // Cobro por mes: valor de cada mes (con el período; excluye al abono).
+  montoMensual?: number;
   // Nota libre del turno fijo.
   nota?: string;
 };
@@ -40,6 +42,8 @@ type CambiosFijo = Partial<{
   // Solo para fijos con abono. El medio de pago no se edita: es el de un cobro ya asentado.
   // En un fijo por semana el período es opcional: null/null lo quita.
   vigenciaDesde: string | null; vigenciaHasta: string | null; montoAbono: number;
+  // Solo para fijos con cobro por mes.
+  montoMensual: number;
 }>;
 
 // Devuelve cuántos turnos futuros ya generados se cancelaron por haber cambiado el horario, y cuánto

@@ -72,6 +72,8 @@ export interface TurnoFijo {
   vigenciaDesde?: string | null;
   vigenciaHasta?: string | null;
   montoAbono?: number | null;
+  /** Valor de cada mes si el fijo cobra por mes (null si cobra abono o por semana). */
+  montoMensual?: number | null;
   /** Nota libre del turno fijo (se copia a cada reserva que genera). */
   nota?: string | null;
   /** Lo cobrado del abono hasta ahora (null si el fijo no tiene abono). Saldo = montoAbono - abonoPagado. */

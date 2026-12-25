@@ -116,6 +116,12 @@ describe('convivencia con los otros modos', () => {
     expect(s[0]).toMatchObject({ monto: 0, saldo: 0 });
   });
 
+  it('la agenda del día lo muestra como fijo con abono (en $0)', async () => {
+    const { agendaService } = await import('../../src/services/agenda.service.js');
+    const ag = await agendaService.delDia('2030-05-01');
+    expect(ag.fijos.find((f: any) => f.turnoFijoId === fijoId)?.conAbono).toBe(true);
+  });
+
   it('puede pasar a cobro por semana y conserva los pagos', async () => {
     await turnoFijoMesesService.cobrar(fijoId, '2030-04', { monto: 30000, medio: 'EFECTIVO' }, adminId);
     const r = await turnoFijoService.pasarASemanal(fijoId);

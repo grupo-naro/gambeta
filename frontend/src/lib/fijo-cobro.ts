@@ -1,13 +1,13 @@
-/** Cómo cobra un turno fijo: un abono por período ("mes") o semana por semana ("semana"). */
-export type ModoCobro = 'mes' | 'semana';
+/** Cómo cobra un turno fijo: un abono por período ("mes"), mes a mes ("mensual") o semana por semana ("semana"). */
+export type ModoCobro = 'mes' | 'mensual' | 'semana';
 
 /**
  * Valida el período de un turno fijo. Con abono es obligatorio; cobrando por semana es opcional
  * (ej. "todo diciembre"), pero si se pone van las dos fechas y en orden. Devuelve el mensaje o null.
  */
 export function errorPeriodoFijo(modo: ModoCobro, desde: string, hasta: string): string | null {
-  if (modo === 'mes') {
-    if (!desde || !hasta) return 'Completá el período del abono';
+  if (modo === 'mes' || modo === 'mensual') {
+    if (!desde || !hasta) return modo === 'mes' ? 'Completá el período del abono' : 'Completá el período del cobro mensual';
   } else {
     if (!desde && !hasta) return null;
     if (!desde || !hasta) return 'Poné las dos fechas del período, o dejá las dos vacías';
