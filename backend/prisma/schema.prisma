@@ -179,6 +179,9 @@ model Bloqueo {
   /// Monto de cada semana de un bloqueo recurrente que no es entrenamiento (ej. cancha abierta, que
   /// se paga distinto cada semana). Una fila por fecha; sin fila, esa semana todavía no tiene monto.
   semanas       BloqueoSemana[]
+  /// Monto propio de un mes de una clase de academia (entrenamiento con valor mensual). Sin fila, ese
+  /// mes vale `valor`. Un monto 0 es "sin cargo".
+  mesesMonto    BloqueoMesMonto[]
   motivo        MotivoBloqueo
   recurrente    Boolean            @default(false)
   diaSemana     Int?
@@ -196,6 +199,17 @@ model Bloqueo {
   creadoEn      DateTime           @default(now())
 
   @@index([canchaId])
+}
+
+model BloqueoMesMonto {
+  id        String   @id @default(cuid())
+  bloqueoId String
+  bloqueo   Bloqueo  @relation(fields: [bloqueoId], references: [id], onDelete: Cascade)
+  /// Primer día del mes.
+  mes       DateTime @db.Date
+  monto     Decimal  @db.Decimal(10, 2)
+
+  @@unique([bloqueoId, mes])
 }
 
 model BloqueoSemana {

@@ -23,6 +23,12 @@ export const cobroRepo = {
       orderBy: { creadoEn: 'asc' },
       include: { registradoPor: { select: { nombre: true } } },
     }),
+  /** Los cobros de los meses de una clase entre dos meses ('YYYY-MM'), inclusive. */
+  listByBloqueoMeses: (bloqueoId: string, desde: string, hasta: string) =>
+    prisma.cobro.findMany({
+      where: { bloqueoId, bloqueoMes: { gte: new Date(desde + '-01T00:00:00.000Z'), lte: new Date(hasta + '-01T00:00:00.000Z') } },
+      orderBy: { creadoEn: 'asc' },
+    }),
   /** Lo cobrado de cada mes ('YYYY-MM' → monto) de un entrenamiento recurrente. */
   sumByBloqueoPorMes: async (bloqueoId: string) => {
     const rows = await prisma.cobro.groupBy({ by: ['bloqueoMes'], where: { bloqueoId, bloqueoMes: { not: null } }, _sum: { monto: true } });

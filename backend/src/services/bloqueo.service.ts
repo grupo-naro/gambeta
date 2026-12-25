@@ -1,4 +1,5 @@
 import { fijarMontoEnLote } from './semanas.lote.js';
+import { montosDeMeses, montoDelMes } from './academia.meses.js';
 import { prisma } from '../db/prisma.js';
 import { BadRequest, BusinessRule, Conflict, NotFound } from '../utils/errors.js';
 import { ocupacionService } from './ocupacion.service.js';
@@ -194,7 +195,7 @@ export const bloqueoService = {
     if (!b) throw NotFound('Bloqueo', id);
     const m = b.recurrente ? assertMes(b, mes) : undefined;
     const cobros = await cobroRepo.listByBloqueo(id, m);
-    const valor = b.valor == null ? 0 : Number(b.valor);
+    const valor = b.valor == null ? 0 : m ? montoDelMes(Number(b.valor), await montosDeMeses(id), m) : Number(b.valor);
     const pagado = cobros.reduce((s, c) => s + Number(c.monto), 0);
     return {
       valor, monto: valor, pagado, saldo: Math.max(0, valor - pagado),
@@ -225,7 +226,8 @@ export const bloqueoService = {
     if (b.valor == null) throw BusinessRule('Este bloqueo no tiene valor: no hay nada que cobrar');
     const mes = b.recurrente ? assertMes(b, input.mes) : undefined;
     const yaPagado = mes ? ((await cobroRepo.sumByBloqueoPorMes(id)).get(mes) ?? 0) : ((await cobroRepo.sumByBloqueos([id])).get(id) ?? 0);
-    const saldo = Math.max(0, Number(b.valor) - yaPagado);
+    const total = mes ? montoDelMes(Number(b.valor), await montosDeMeses(id), mes) : Number(b.valor);
+    const saldo = Math.max(0, total - yaPagado);
     const queEs = mes ? 'El mes' : 'El evento';
     if (input.monto > saldo) throw BusinessRule(saldo === 0 ? `${queEs} ya está pago por completo` : `El pago supera el saldo: faltan ${plata(saldo)}`);
     const adminExists = adminId ? !!(await adminUserRepo.findById(adminId)) : false;
@@ -235,7 +237,7 @@ export const bloqueoService = {
       monto: input.monto, medio: input.medio, origen: mes ? 'ACADEMIA' : 'EVENTO', registradoPorId: adminExists ? adminId : null,
     });
     const pagado = yaPagado + input.monto;
-    return { cobro: { id: cobro.id, monto: Number(cobro.monto), medio: cobro.medio }, pagado, saldo: Math.max(0, Number(b.valor) - pagado) };
+    return { cobro: { id: cobro.id, monto: Number(cobro.monto), medio: cobro.medio }, pagado, saldo: Math.max(0, total - pagado) };
   },
   /**
    * Los meses de un entrenamiento recurrente entre dos meses ('YYYY-MM'; por defecto, 5 meses atrás
@@ -250,13 +252,17 @@ export const bloqueoService = {
     const hasta = rango.hasta ?? sumarMeses(hoyMes, 1);
     if (desde > hasta) throw BadRequest('El rango está invertido');
     if (sumarMeses(desde, 36) < hasta) throw BadRequest('El rango es demasiado largo (máximo 36 meses)');
-    const cobrado = await cobroRepo.sumByBloqueoPorMes(id);
+    const [cobrado, propios, cobros] = await Promise.all([cobroRepo.sumByBloqueoPorMes(id), montosDeMeses(id), cobroRepo.listByBloqueoMeses(id, desde, hasta)]);
     const valor = b.valor == null ? null : Number(b.valor);
-    const meses: { mes: string; pagado: number; saldo: number }[] = [];
+    const meses: { mes: string; monto: number; propio: boolean; pagado: number; saldo: number; cobros: { id: string; monto: number; medio: string }[] }[] = [];
     for (let m = desde; m <= hasta; m = sumarMeses(m, 1)) {
       if (!mesEnPeriodo(b, m)) continue;
       const pagado = cobrado.get(m) ?? 0;
-      meses.push({ mes: m, pagado, saldo: valor == null ? 0 : Math.max(0, valor - pagado) });
+      const monto = montoDelMes(valor, propios, m);
+      meses.push({
+        mes: m, monto, propio: propios.has(m), pagado, saldo: valor == null ? 0 : Math.max(0, monto - pagado),
+        cobros: cobros.filter((c) => c.bloqueoMes && c.bloqueoMes.toISOString().slice(0, 7) === m).map((c) => ({ id: c.id, monto: Number(c.monto), medio: c.medio })),
+      });
     }
     return { valor, meses };
   },
