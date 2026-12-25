@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm';
-import { CobrosDialog } from '@/components/reservas/cobros-dialog';
 import { MesesBloqueoDialog } from '@/components/bloqueos/meses-bloqueo-dialog';
 import { ExcepcionBloqueoDialog } from '@/components/bloqueos/excepcion-bloqueo-dialog';
 import { eliminarBloqueo } from '@/lib/bloqueos-actions';
@@ -23,7 +22,6 @@ export function AcademiaLista({ clases, canchas, mesesPorClase, mesActual }: { c
   const [texto, setTexto] = useState('');
   const [nueva, setNueva] = useState(false);
   const [editando, setEditando] = useState<Bloqueo | null>(null);
-  const [pagando, setPagando] = useState<Bloqueo | null>(null);
   const [mesesDe, setMesesDe] = useState<Bloqueo | null>(null);
   const [liberando, setLiberando] = useState<Bloqueo | null>(null);
   const [pending, start] = useTransition();
@@ -69,12 +67,9 @@ export function AcademiaLista({ clases, canchas, mesesPorClase, mesActual }: { c
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {e.tipo === 'sin-valor' ? (
-                      <Button size="sm" onClick={() => setEditando(c)}>Poner valor</Button>
-                    ) : (
-                      <Button size="sm" disabled={e.tipo === 'fuera'} onClick={() => setPagando(c)}>Pagar</Button>
-                    )}
-                    {c.valor != null && <Button size="sm" variant="outline" onClick={() => setMesesDe(c)}>Meses</Button>}
+                    {e.tipo === 'sin-valor'
+                      ? <Button size="sm" onClick={() => setEditando(c)}>Poner valor</Button>
+                      : <Button size="sm" onClick={() => setMesesDe(c)}>Cobros por mes</Button>}
                     <Button size="sm" variant="outline" onClick={() => setEditando(c)}>Editar</Button>
                     <Button size="sm" variant="outline" onClick={() => setLiberando(c)}>Liberar fecha</Button>
                     <Button size="sm" variant="ghost" className="text-red-600" disabled={pending} onClick={() => eliminar(c)}>Eliminar</Button>
@@ -88,7 +83,6 @@ export function AcademiaLista({ clases, canchas, mesesPorClase, mesActual }: { c
 
       <ClaseDialog open={nueva} onOpenChange={setNueva} canchas={canchas} />
       {editando && <ClaseDialog key={editando.id} clase={editando} open onOpenChange={(o) => { if (!o) setEditando(null); }} canchas={canchas} />}
-      <CobrosDialog bloqueoId={pagando?.id ?? null} bloqueoMes={mesActual} open={pagando !== null} onOpenChange={(o) => { if (!o) setPagando(null); }} />
       <MesesBloqueoDialog key={mesesDe?.id ?? 'none'} bloqueoId={mesesDe?.id ?? null} titulo={mesesDe ? titulo(mesesDe) : ''} open={mesesDe !== null} onOpenChange={(o) => { if (!o) setMesesDe(null); }} />
       <ExcepcionBloqueoDialog key={liberando?.id ?? 'none'} open={liberando !== null} onOpenChange={(o) => { if (!o) setLiberando(null); }} bloqueo={liberando} />
     </>

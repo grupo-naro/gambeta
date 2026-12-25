@@ -30,8 +30,23 @@ export async function getCobrosBloqueo(bloqueoId: string, mes?: string | null): 
   return apiFetch<CobrosReserva>(`/bloqueos/${bloqueoId}/cobros${mes ? `?mes=${mes}` : ''}`);
 }
 // Los meses de un entrenamiento recurrente (5 atrás a 1 adelante, dentro de su período) con lo cobrado de cada uno.
-export async function getMesesBloqueo(bloqueoId: string): Promise<MesesBloqueo> {
-  return apiFetch<MesesBloqueo>(`/bloqueos/${bloqueoId}/meses`);
+// `desde` y `hasta` ('YYYY-MM') mueven la ventana para ver meses anteriores o siguientes.
+export async function getMesesBloqueo(bloqueoId: string, desde?: string, hasta?: string): Promise<MesesBloqueo> {
+  const q = desde && hasta ? `?desde=${desde}&hasta=${hasta}` : '';
+  return apiFetch<MesesBloqueo>(`/bloqueos/${bloqueoId}/meses${q}`);
+}
+/** El monto de un mes de una clase de academia (0 = sin cargo). */
+export async function fijarMontoMesBloqueo(bloqueoId: string, mes: string, monto: number): Promise<Result> {
+  return run(() => apiFetch(`/bloqueos/${bloqueoId}/meses/${mes}`, { method: 'PUT', body: JSON.stringify({ monto }) }));
+}
+/** El mismo monto en varios meses. Los que no se pueden (ya cobrado de más) vuelven en `omitidas`, con el mes en `fecha`. */
+export async function fijarMontoVariosMesesBloqueo(bloqueoId: string, meses: string[], monto: number):
+  Promise<{ ok: true; guardadas: string[]; omitidas: { fecha: string; motivo: string }[] } | { ok: false; error: string }> {
+  try {
+    const r = await apiFetch<{ guardadas: string[]; omitidas: { fecha: string; motivo: string }[] }>(`/bloqueos/${bloqueoId}/meses`, { method: 'PUT', body: JSON.stringify({ meses, monto }) });
+    revalidatePath('/bloqueos'); revalidatePath('/academia'); revalidatePath('/caja');
+    return { ok: true, ...r };
+  } catch (e) { return { ok: false, error: e instanceof ApiError ? e.message : 'Error inesperado' }; }
 }
 export async function registrarCobroBloqueo(bloqueoId: string, input: { monto: number; medio: MedioPago; mes?: string }): Promise<Result> {
   return run(() => apiFetch(`/bloqueos/${bloqueoId}/cobros`, { method: 'POST', body: JSON.stringify(input) }));

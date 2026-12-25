@@ -29,10 +29,11 @@ export type EstadoClase =
   | { tipo: 'fuera'; texto: string; saldo: number };
 
 /** Cómo está la clase en el mes actual ('YYYY-MM'): al día, debe, sin valor o fuera de su período. */
-export function estadoClase(valor: number | null | undefined, meses: MesBloqueo[] | undefined, mesActual: string): EstadoClase {
+export function estadoClase(valor: number | null | undefined, meses: (Pick<MesBloqueo, 'mes' | 'saldo'> & Partial<MesBloqueo>)[] | undefined, mesActual: string): EstadoClase {
   if (valor == null) return { tipo: 'sin-valor', texto: 'Sin valor por mes', saldo: 0 };
   const m = meses?.find((x) => x.mes === mesActual);
   if (!m) return { tipo: 'fuera', texto: 'Fuera de período', saldo: 0 };
+  if (m.monto === 0) return { tipo: 'pago', texto: 'Sin cargo este mes', saldo: 0 };
   return m.saldo > 0
     ? { tipo: 'debe', texto: `Debe ${money(m.saldo)}`, saldo: m.saldo }
     : { tipo: 'pago', texto: 'Al día', saldo: 0 };

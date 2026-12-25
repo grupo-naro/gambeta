@@ -54,6 +54,9 @@ describe('estadoClase', () => {
   it('mes actual pago', () => {
     expect(estadoClase(50000, [{ mes: '2026-11', pagado: 50000, saldo: 0 }], '2026-11')).toEqual({ tipo: 'pago', texto: 'Al día', saldo: 0 });
   });
+  it('mes actual con monto 0: sin cargo, no debe', () => {
+    expect(estadoClase(50000, [{ mes: '2026-11', monto: 0, pagado: 0, saldo: 0 }], '2026-11')).toEqual({ tipo: 'pago', texto: 'Sin cargo este mes', saldo: 0 });
+  });
   it('si el mes actual no está en el período, la clase terminó', () => {
     expect(estadoClase(50000, [{ mes: '2026-09', pagado: 0, saldo: 50000 }], '2026-11').tipo).toBe('fuera');
   });
