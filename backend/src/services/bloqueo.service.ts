@@ -303,6 +303,25 @@ export const bloqueoService = {
     }
     return { semanas };
   },
+  /** El monto de un mes de una clase de academia. No puede quedar por debajo de lo ya cobrado ese mes; 0 = sin cargo. */
+  async fijarMontoMes(id: string, mes: string, monto: number) {
+    const b = await prisma.bloqueo.findUnique({ where: { id } });
+    if (!b) throw NotFound('Bloqueo', id);
+    if (!b.recurrente || b.motivo !== 'ENTRENAMIENTO' || b.valor == null) throw BusinessRule('Esta clase no cobra por mes (necesita ser un entrenamiento con valor mensual)');
+    assertMes(b, mes);
+    const cobrado = (await cobroRepo.sumByBloqueoPorMes(id)).get(mes) ?? 0;
+    if (monto < cobrado) throw BusinessRule(`El monto no puede ser menor a lo ya cobrado ese mes (${plata(cobrado)})`);
+    const m = new Date(mes + '-01T00:00:00.000Z');
+    const f = await prisma.bloqueoMesMonto.upsert({
+      where: { bloqueoId_mes: { bloqueoId: id, mes: m } },
+      create: { bloqueoId: id, mes: m, monto }, update: { monto },
+    });
+    return { mes, monto: Number(f.monto) };
+  },
+  /** El mismo monto en varios meses; los que no se pueden se informan sin abortar el resto (la clave va en `fecha`). */
+  async fijarMontoMeses(id: string, meses: string[], monto: number) {
+    return fijarMontoEnLote(meses, (m) => this.fijarMontoMes(id, m, monto));
+  },
   /** El monto de una semana (una fecha) de un bloqueo recurrente. No puede quedar por debajo de lo ya cobrado esa semana. */
   async fijarMontoSemana(id: string, fecha: string, monto: number) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });

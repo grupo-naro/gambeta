@@ -4,7 +4,7 @@ import { requireRole } from '../middlewares/requireRole.js';
 import { validate } from '../middlewares/validate.js';
 import { bloqueoService } from '../services/bloqueo.service.js';
 import { crearBloqueoSchema, editarBloqueoSchema, idBloqueoParamSchema, excepcionBloqueoSchema } from '../validators/bloqueo.schema.js';
-import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema, semanasSchema, montoSemanaSchema, montoVariasSemanasSchema } from '../validators/cobro.schema.js';
+import { crearCobroBloqueoSchema, cobrosBloqueoSchema, mesesBloqueoSchema, semanasSchema, montoSemanaSchema, montoVariasSemanasSchema, montoMesSchema, montoVariosMesesSchema } from '../validators/cobro.schema.js';
 import { auditService } from '../services/audit.service.js';
 
 export const bloqueoRoutes = Router();
@@ -34,6 +34,24 @@ bloqueoRoutes.get('/:id/cobros', authJwt, validate(cobrosBloqueoSchema), async (
 // Meses de un entrenamiento recurrente (con lo cobrado de cada uno) para elegir cuál cobrar.
 bloqueoRoutes.get('/:id/meses', authJwt, validate(mesesBloqueoSchema), async (req, res, next) => {
   try { res.json(await bloqueoService.meses(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+// Monto de cada mes de una clase de academia. En la carga rápida, `guardadas` y `omitidas[].fecha` llevan el mes ('YYYY-MM').
+bloqueoRoutes.put('/:id/meses', authJwt, validate(montoVariosMesesSchema), async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const { meses, monto } = (req as any).valid.body;
+    const r = await bloqueoService.fijarMontoMeses(id, meses, monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'Bloqueo', entidadId: id, descripcion: 'Puso $' + monto + ' a ' + r.guardadas.length + ' meses de una clase' });
+    res.json(r);
+  } catch (e) { next(e); }
+});
+bloqueoRoutes.put('/:id/meses/:mes', authJwt, validate(montoMesSchema), async (req, res, next) => {
+  try {
+    const { id, mes } = (req as any).valid.params;
+    const r = await bloqueoService.fijarMontoMes(id, mes, (req as any).valid.body.monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'Bloqueo', entidadId: id, descripcion: 'Puso $' + r.monto + ' al mes ' + mes + ' de una clase' });
+    res.json(r);
+  } catch (e) { next(e); }
 });
 // Semanas de un bloqueo recurrente que no es entrenamiento (ej. cancha abierta): monto y pago de cada fecha.
 bloqueoRoutes.get('/:id/semanas', authJwt, validate(semanasSchema), async (req, res, next) => {

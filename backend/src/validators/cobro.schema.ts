@@ -20,6 +20,20 @@ export const crearCobroBloqueoSchema = z.object({
   query: empty,
   params: z.object({ id: z.string().min(1) }),
 });
+// El monto de un mes de una clase de academia, o el mismo monto para varios meses (hasta 24, sin repetir).
+export const montoMesSchema = z.object({
+  body: z.object({ monto: z.number().nonnegative().max(99999999.99) }),
+  query: empty,
+  params: z.object({ id: z.string().min(1), mes: ym }),
+});
+export const montoVariosMesesSchema = z.object({
+  body: z.object({
+    meses: z.array(ym).min(1).max(24).refine((a) => new Set(a).size === a.length, { message: 'Hay meses repetidos' }),
+    monto: z.number().nonnegative().max(99999999.99),
+  }),
+  query: empty,
+  params: z.object({ id: z.string().min(1) }),
+});
 export const cobrosBloqueoSchema = z.object({
   body: z.unknown(),
   query: z.object({ mes: ym.optional() }),
