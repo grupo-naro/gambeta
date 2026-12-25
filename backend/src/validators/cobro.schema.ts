@@ -34,6 +34,11 @@ export const montoVariosMesesSchema = z.object({
   query: empty,
   params: z.object({ id: z.string().min(1) }),
 });
+export const cobroMesFijoSchema = z.object({
+  body: z.object({ monto: z.number().positive(), medio: z.enum(['EFECTIVO', 'TRANSFERENCIA']) }),
+  query: empty,
+  params: z.object({ id: z.string().min(1), mes: ym }),
+});
 export const cobrosBloqueoSchema = z.object({
   body: z.unknown(),
   query: z.object({ mes: ym.optional() }),

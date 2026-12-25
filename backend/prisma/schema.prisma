@@ -137,6 +137,10 @@ model TurnoFijo {
   vigenciaDesde DateTime?            @db.Date
   vigenciaHasta DateTime?            @db.Date
   montoAbono    Decimal?             @db.Decimal(10, 2)
+  /// Cobro por mes: valor de cada mes del período (cada mes puede tener su monto propio en `mesesMonto`).
+  /// Excluye al abono. Como con el abono, los turnos se materializan en $0: lo que se debe es el mes.
+  montoMensual  Decimal?             @db.Decimal(10, 2)
+  mesesMonto    TurnoFijoMesMonto[]
   /// Nota libre del turno fijo ("paga siempre en efectivo", "trae su pelota"…). Se copia a las
   /// notas de cada reserva que se materializa. null = sin nota.
   nota          String?
@@ -199,6 +203,18 @@ model Bloqueo {
   creadoEn      DateTime           @default(now())
 
   @@index([canchaId])
+}
+
+/// Monto propio de un mes de un turno fijo con cobro mensual (sin fila, el mes vale TurnoFijo.montoMensual).
+model TurnoFijoMesMonto {
+  id          String    @id @default(cuid())
+  turnoFijoId String
+  turnoFijo   TurnoFijo @relation(fields: [turnoFijoId], references: [id], onDelete: Cascade)
+  /// Primer día del mes.
+  mes         DateTime  @db.Date
+  monto       Decimal   @db.Decimal(10, 2)
+
+  @@unique([turnoFijoId, mes])
 }
 
 model BloqueoMesMonto {
@@ -421,6 +437,8 @@ model Cobro {
   bloqueoMes      DateTime?    @db.Date
   /// Fecha de la semana que paga este cobro, en un bloqueo recurrente que no es entrenamiento. null en el resto.
   bloqueoFecha    DateTime?    @db.Date
+  /// Mes (primer día) que paga este cobro en un turno fijo con cobro mensual. null en el resto.
+  turnoFijoMes    DateTime?    @db.Date
   monto           Decimal      @db.Decimal(10, 2)
   medio           MedioPago
   origen          String       @default("MANUAL")

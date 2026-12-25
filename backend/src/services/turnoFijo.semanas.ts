@@ -24,6 +24,7 @@ import { ymdEnTz } from './sheets/sheetsData.js';
 const plata = (n: number) => '$' + n.toLocaleString('es-AR');
 const MAX_DIAS = 366;
 const CON_ABONO = 'Este turno fijo tiene abono mensual: se cobra con su abono, no por semana';
+const CON_MES = 'Este turno fijo cobra por mes: se cobra en "Cobros por mes", no por semana';
 
 export const turnoFijoSemanasService = {
   /**
@@ -62,7 +63,7 @@ export const turnoFijoSemanasService = {
       ? await prisma.cobro.findMany({ where: { reservaId: { in: reservas.map((r) => r.id) } }, orderBy: { creadoEn: 'asc' } })
       : [];
     const liberadas = new Set(fijo.excepciones.map((e) => e.fecha.toISOString().slice(0, 10)));
-    const conAbono = fijo.montoAbono != null;
+    const conAbono = fijo.montoAbono != null || fijo.montoMensual != null;
 
     const semanas = fechas.map((f, i) => {
       const r = reservaDe.get(inicios[i].getTime());
@@ -112,7 +113,8 @@ export const turnoFijoSemanasService = {
 };
 
 async function asegurarSinAbono(id: string) {
-  const fijo = await prisma.turnoFijo.findUnique({ where: { id }, select: { montoAbono: true, activo: true } });
+  const fijo = await prisma.turnoFijo.findUnique({ where: { id }, select: { montoAbono: true, montoMensual: true, activo: true } });
   if (!fijo || !fijo.activo) throw NotFound('TurnoFijo', id);
   if (fijo.montoAbono != null) throw BusinessRule(CON_ABONO);
+  if (fijo.montoMensual != null) throw BusinessRule(CON_MES);
 }

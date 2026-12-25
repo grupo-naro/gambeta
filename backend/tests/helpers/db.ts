@@ -43,6 +43,7 @@ export async function resetTables(): Promise<void> {
     p.reservaSector.deleteMany(),
     p.reserva.deleteMany(),
     p.suscripcion.deleteMany(),
+    p.turnoFijoMesMonto.deleteMany(),
     p.turnoFijoExcepcion.deleteMany(),
     p.turnoFijo.deleteMany(),
     p.bloqueoMesMonto.deleteMany(),

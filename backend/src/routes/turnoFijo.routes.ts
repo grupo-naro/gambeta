@@ -4,8 +4,9 @@ import { authAny } from '../middlewares/authAny.js';
 import { validate } from '../middlewares/validate.js';
 import { turnoFijoService } from '../services/turnoFijo.service.js';
 import { crearTurnoFijoSchema, editarTurnoFijoSchema, excepcionSchema, idFijoParamSchema, liberarFijoSchema, materializarFijoSchema, misFijosSchema, disponibilidadFijoSchema } from '../validators/turnoFijo.schema.js';
-import { crearCobroSchema, semanasSchema, montoSemanaSchema, cobroSemanaFijoSchema, montoVariasSemanasSchema } from '../validators/cobro.schema.js';
+import { crearCobroSchema, semanasSchema, montoSemanaSchema, cobroSemanaFijoSchema, montoVariasSemanasSchema, mesesBloqueoSchema, montoMesSchema, montoVariosMesesSchema, cobroMesFijoSchema } from '../validators/cobro.schema.js';
 import { turnoFijoSemanasService } from '../services/turnoFijo.semanas.js';
+import { turnoFijoMesesService } from '../services/turnoFijo.meses.js';
 import { auditService } from '../services/audit.service.js';
 import { prisma } from '../db/prisma.js';
 import { disponibilidadFijoService } from '../services/disponibilidadFijo.service.js';
@@ -82,6 +83,36 @@ turnoFijoRoutes.post('/:id/semanas/:fecha/cobros', authJwt, validate(cobroSemana
     const adminId = req.principal?.kind === 'admin' ? req.principal.adminId : null;
     const r = await turnoFijoSemanasService.cobrar(id, fecha, (req as any).valid.body, adminId);
     await auditService.log(req, { accion: 'CREAR', entidad: 'Cobro', entidadId: r.cobro.id, descripcion: 'Registró un pago de $' + r.cobro.monto + ' de la semana del ' + fecha + ' de un turno fijo' });
+    res.status(201).json(r);
+  } catch (e) { next(e); }
+});
+// Cobro por mes (un fijo con valor mensual): monto y pago de cada mes del período. Solo staff.
+turnoFijoRoutes.get('/:id/meses', authJwt, validate(mesesBloqueoSchema), async (req, res, next) => {
+  try { res.json(await turnoFijoMesesService.meses(String(req.params.id), (req as any).valid.query)); } catch (e) { next(e); }
+});
+turnoFijoRoutes.put('/:id/meses', authJwt, validate(montoVariosMesesSchema), async (req, res, next) => {
+  try {
+    const id = String(req.params.id);
+    const { meses, monto } = (req as any).valid.body;
+    const r = await turnoFijoMesesService.fijarMontos(id, meses, monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'TurnoFijo', entidadId: id, descripcion: 'Puso $' + monto + ' a ' + r.guardadas.length + ' meses de un turno fijo' });
+    res.json(r);
+  } catch (e) { next(e); }
+});
+turnoFijoRoutes.put('/:id/meses/:mes', authJwt, validate(montoMesSchema), async (req, res, next) => {
+  try {
+    const { id, mes } = (req as any).valid.params;
+    const r = await turnoFijoMesesService.fijarMonto(id, mes, (req as any).valid.body.monto);
+    await auditService.log(req, { accion: 'EDITAR', entidad: 'TurnoFijo', entidadId: id, descripcion: 'Puso $' + r.monto + ' al mes ' + mes + ' de un turno fijo' });
+    res.json(r);
+  } catch (e) { next(e); }
+});
+turnoFijoRoutes.post('/:id/meses/:mes/cobros', authJwt, validate(cobroMesFijoSchema), async (req, res, next) => {
+  try {
+    const { id, mes } = (req as any).valid.params;
+    const adminId = req.principal?.kind === 'admin' ? req.principal.adminId : null;
+    const r = await turnoFijoMesesService.cobrar(id, mes, (req as any).valid.body, adminId);
+    await auditService.log(req, { accion: 'CREAR', entidad: 'Cobro', entidadId: r.cobro.id, descripcion: 'Registró un pago de $' + r.cobro.monto + ' del mes ' + mes + ' de un turno fijo' });
     res.status(201).json(r);
   } catch (e) { next(e); }
 });

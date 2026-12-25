@@ -1,5 +1,6 @@
 import { fijarMontoEnLote } from './semanas.lote.js';
 import { montosDeMeses, montoDelMes } from './academia.meses.js';
+import { mesEnPeriodo, sumarMeses } from '../utils/meses.js';
 import { prisma } from '../db/prisma.js';
 import { BadRequest, BusinessRule, Conflict, NotFound } from '../utils/errors.js';
 import { ocupacionService } from './ocupacion.service.js';
@@ -16,23 +17,6 @@ const ymdDe = (d: Date) => d.toISOString().slice(0, 10);
 
 type BloqueoMes = { vigenciaDesde: Date | null; vigenciaHasta: Date | null };
 
-/** Último día ('YYYY-MM-DD') del mes 'YYYY-MM'. */
-function ultimoDiaDelMes(mes: string): string {
-  const [y, m] = mes.split('-').map(Number);
-  return mes + '-' + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0');
-}
-/** Suma meses a un 'YYYY-MM'. */
-function sumarMeses(mes: string, n: number): string {
-  const [y, m] = mes.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1 + n, 1));
-  return t.toISOString().slice(0, 7);
-}
-/** ¿El mes cae (aunque sea en parte) dentro del período del entrenamiento? */
-function mesEnPeriodo(b: BloqueoMes, mes: string): boolean {
-  if (b.vigenciaDesde && ymdDe(b.vigenciaDesde) > ultimoDiaDelMes(mes)) return false;
-  if (b.vigenciaHasta && ymdDe(b.vigenciaHasta) < mes + '-01') return false;
-  return true;
-}
 /** El valor de un entrenamiento recurrente es mensual: hay que decir qué mes, y que sea del período. */
 function assertMes(b: BloqueoMes, mes: string | undefined): string {
   if (!mes) throw BusinessRule('Indicá el mes: el valor de un entrenamiento recurrente es mensual');

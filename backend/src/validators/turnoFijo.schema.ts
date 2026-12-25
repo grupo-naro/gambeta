@@ -36,6 +36,8 @@ export const crearTurnoFijoSchema = z.object({
     vigenciaHasta: fechaYmd.optional(),
     montoAbono: z.coerce.number().positive().max(99999999.99).optional(),
     medioAbono: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional(),
+    // Cobro por mes: valor de cada mes del período (excluye al abono). Los pagos se registran mes a mes.
+    montoMensual: z.coerce.number().positive().max(99999999.99).optional(),
     // Cuánto pagó en el alta. Sin él se asume que pagó el total del abono. 0 = todavía no pagó.
     montoPagado: z.coerce.number().min(0).max(99999999.99).optional(),
     nota: z.string().trim().max(500).optional(),
@@ -51,6 +53,10 @@ export const crearTurnoFijoSchema = z.object({
       const abono = [b.montoAbono, b.medioAbono].filter((v) => v != null).length;
       return (periodo === 0 || periodo === 2) && (abono === 0 || (abono === 2 && periodo === 2));
     }, { message: 'El abono necesita desde, hasta, monto y medio de pago', path: ['montoAbono'] })
+    .refine((b) => b.montoMensual == null || (b.vigenciaDesde != null && b.vigenciaHasta != null),
+      { message: 'El cobro mensual necesita el período (desde y hasta)', path: ['montoMensual'] })
+    .refine((b) => b.montoMensual == null || b.montoAbono == null,
+      { message: 'Elegí abono o cobro por mes, no los dos', path: ['montoMensual'] })
     .refine((b) => !b.vigenciaDesde || !b.vigenciaHasta || b.vigenciaDesde <= b.vigenciaHasta,
       { message: 'El período del abono está invertido', path: ['vigenciaHasta'] })
     .refine((b) => b.montoPagado == null || b.montoAbono != null,
@@ -75,6 +81,7 @@ export const editarTurnoFijoSchema = z.object({
     vigenciaDesde: fechaYmd.nullable().optional(),
     vigenciaHasta: fechaYmd.nullable().optional(),
     montoAbono: z.coerce.number().positive().max(99999999.99).optional(),
+    montoMensual: z.coerce.number().positive().max(99999999.99).optional(),
     // Vacía ('') borra la nota.
     nota: z.string().trim().max(500).optional(),
   }).refine((b) => Object.keys(b).length > 0, { message: 'No hay nada para editar' }),

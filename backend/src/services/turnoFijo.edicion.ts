@@ -18,6 +18,8 @@ export interface FijoEditable {
   vigenciaDesde: string | null;
   vigenciaHasta: string | null;
   montoAbono: number | null;
+  /** Valor de cada mes si el fijo cobra por mes; null en el resto. */
+  montoMensual: number | null;
   /** Texto libre; '' o null = sin nota. */
   nota: string | null;
 }
@@ -39,6 +41,10 @@ export function aplicarEdicion(actual: FijoEditable, cambios: CambiosFijo): Fijo
     throw BusinessRule('Este turno fijo no tiene abono: no se puede editar su monto');
   }
 
+  if (cambios.montoMensual !== undefined && actual.montoMensual == null) {
+    throw BusinessRule('Este turno fijo no cobra por mes: no se puede editar su valor mensual');
+  }
+
   const r: FijoEditable = { ...actual, ...Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined)) };
 
   if (hhmmAMin(r.horaInicio) >= cierreMin(r.horaFin)) {
@@ -50,6 +56,7 @@ export function aplicarEdicion(actual: FijoEditable, cambios: CambiosFijo): Fijo
   // El período va con las dos fechas o ninguna; sin período solo puede quedar un fijo que cobra por semana.
   if ((r.vigenciaDesde == null) !== (r.vigenciaHasta == null)) throw BusinessRule('El período necesita las dos fechas (desde y hasta), o ninguna');
   if (r.montoAbono != null && r.vigenciaDesde == null) throw BusinessRule('Un turno fijo con abono necesita su período');
+  if (r.montoMensual != null && r.vigenciaDesde == null) throw BusinessRule('Un turno fijo con cobro mensual necesita su período');
   return r;
 }
 

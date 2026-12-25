@@ -5,6 +5,8 @@ import { dayOfWeekInTz, minutoDeJornada, instanteDeJornada, jornadaWindowUtc, ho
 import { fijoVigenteEn } from './turnoFijo.vigencia.js';
 import { pagoInicialAbono, assertPagoDentroDelSaldo } from './turnoFijo.abono.js';
 import { aplicarEdicion, cambiaElHorario, cambiaElPeriodo, type CambiosFijo, type FijoEditable } from './turnoFijo.edicion.js';
+import { mesEnPeriodo, sumarMeses } from '../utils/meses.js';
+import { montosDeMesesFijo } from './turnoFijo.meses.js';
 import { getEnv } from '../config/env.js';
 import { precioDeRango } from './precio.service.js';
 import { configService } from './config.service.js';
@@ -58,6 +60,7 @@ export const turnoFijoService = {
       vigenciaDesde: f.vigenciaDesde ? f.vigenciaDesde.toISOString().slice(0, 10) : null,
       vigenciaHasta: f.vigenciaHasta ? f.vigenciaHasta.toISOString().slice(0, 10) : null,
       montoAbono: f.montoAbono == null ? null : Number(f.montoAbono),
+      montoMensual: f.montoMensual == null ? null : Number(f.montoMensual),
       // Lo cobrado del abono hasta ahora. null si el fijo no tiene abono, para no mostrar "$0 de nada".
       abonoPagado: f.montoAbono == null ? null : (cobrado.get(f.id) ?? 0),
     }));
@@ -101,10 +104,16 @@ export const turnoFijoService = {
   async crear(input: {
     canchaId: string; clienteNombre: string; whatsapp?: string; diaSemana: number; horaInicio: string; horaFin: string;
     vigenciaDesde?: string; vigenciaHasta?: string; montoAbono?: number; medioAbono?: 'EFECTIVO' | 'TRANSFERENCIA';
+    /** Cobro por mes: valor de cada mes del período. No se combina con el abono. */
+    montoMensual?: number;
     /** Cuánto pagó ahora del abono. Sin él se asume el total; 0 = todavía no pagó nada. */
     montoPagado?: number;
     nota?: string;
   }, adminId: string | null = null) {
+    if (input.montoMensual != null) {
+      if (input.montoAbono != null) throw BusinessRule('Elegí abono o cobro por mes, no los dos');
+      if (!input.vigenciaDesde || !input.vigenciaHasta) throw BusinessRule('El cobro mensual necesita el período (desde y hasta)');
+    }
     const cfg = await configService.get();
     const esFinde = input.diaSemana === 0 || input.diaSemana === 6;
     const apertura = esFinde ? cfg.horaAperturaFinde : cfg.horaApertura;
@@ -115,7 +124,7 @@ export const turnoFijoService = {
     );
     if (choca) throw Conflict('Ese horario ya está ocupado (otra reserva, fijo o bloqueo)');
 
-    const { vigenciaDesde, vigenciaHasta, montoAbono, medioAbono, montoPagado, nota, ...datosFijo } = input;
+    const { vigenciaDesde, vigenciaHasta, montoAbono, montoMensual, medioAbono, montoPagado, nota, ...datosFijo } = input;
     // El fijo guarda el TOTAL del abono; lo cobrado ahora puede ser menos (o nada) y el resto se
     // registra después con `registrarCobro`.
     const pagoInicial = pagoInicialAbono(montoAbono, montoPagado);
@@ -131,6 +140,7 @@ export const turnoFijoService = {
           vigenciaDesde: vigenciaDesde ? new Date(vigenciaDesde + 'T00:00:00.000Z') : null,
           vigenciaHasta: vigenciaHasta ? new Date(vigenciaHasta + 'T00:00:00.000Z') : null,
           montoAbono: montoAbono ?? null,
+          montoMensual: montoMensual ?? null,
           nota: nota?.trim() ? nota.trim() : null,
         },
       });
@@ -172,6 +182,7 @@ export const turnoFijoService = {
       diaSemana: f.diaSemana, horaInicio: f.horaInicio, horaFin: f.horaFin,
       vigenciaDesde: ymd(f.vigenciaDesde), vigenciaHasta: ymd(f.vigenciaHasta),
       montoAbono: f.montoAbono == null ? null : Number(f.montoAbono),
+      montoMensual: f.montoMensual == null ? null : Number(f.montoMensual),
       nota: f.nota,
     };
     const yaPagado = f.montoAbono == null ? 0 : await cobroRepo.sumByTurnoFijo(id);
@@ -223,6 +234,36 @@ export const turnoFijoService = {
       }
     }
 
+    // Cobro por mes: el período no puede dejar afuera meses con pagos, y cambiar el valor mensual rige desde el
+    // mes actual (los meses pasados sin monto propio se congelan con el valor viejo).
+    const mesesAFijar: { turnoFijoId: string; mes: Date; monto: number }[] = [];
+    if (actual.montoMensual != null) {
+      const periodoNuevo = {
+        vigenciaDesde: nuevo.vigenciaDesde ? new Date(nuevo.vigenciaDesde + 'T00:00:00.000Z') : null,
+        vigenciaHasta: nuevo.vigenciaHasta ? new Date(nuevo.vigenciaHasta + 'T00:00:00.000Z') : null,
+      };
+      const conPagos = await cobroRepo.sumByTurnoFijoPorMes(id);
+      if (periodoCambia && [...conPagos.keys()].some((m) => !mesEnPeriodo(periodoNuevo, m))) {
+        throw BusinessRule('El período nuevo deja afuera meses que ya tienen pagos. Anulá esos pagos antes de achicarlo.');
+      }
+      if (nuevo.montoMensual != null && nuevo.montoMensual !== actual.montoMensual) {
+        const mesActual = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+        const propios = await montosDeMesesFijo(id);
+        const cobradoMax = Math.max(0, ...[...conPagos.entries()].filter(([m]) => m >= mesActual && !propios.has(m)).map(([, v]) => v));
+        if (nuevo.montoMensual < cobradoMax) {
+          throw BusinessRule(`El valor mensual no puede ser menor a lo ya cobrado en un mes ($${cobradoMax.toLocaleString('es-AR')})`);
+        }
+        const inicio = nuevo.vigenciaDesde!.slice(0, 7);
+        for (let m = sumarMeses(mesActual, -1), i = 0; i < 60; m = sumarMeses(m, -1), i++) {
+          if (m < inicio) break;
+          if (mesEnPeriodo(periodoNuevo, m) && !propios.has(m)) mesesAFijar.push({ turnoFijoId: id, mes: new Date(m + '-01T00:00:00.000Z'), monto: actual.montoMensual });
+        }
+      }
+    }
+
+    // Primero se congelan los meses pasados con el valor viejo; si el update fallara, esas filas dicen lo mismo
+    // que ya valían esos meses.
+    if (mesesAFijar.length > 0) await prisma.turnoFijoMesMonto.createMany({ data: mesesAFijar, skipDuplicates: true });
     const actualizado = await prisma.$transaction(async (tx) => {
       const u = await tx.turnoFijo.update({
         where: { id },
@@ -232,6 +273,7 @@ export const turnoFijoService = {
           vigenciaDesde: nuevo.vigenciaDesde ? new Date(nuevo.vigenciaDesde + 'T00:00:00.000Z') : null,
           vigenciaHasta: nuevo.vigenciaHasta ? new Date(nuevo.vigenciaHasta + 'T00:00:00.000Z') : null,
           montoAbono: nuevo.montoAbono,
+          montoMensual: nuevo.montoMensual,
           nota: nuevo.nota?.trim() ? nuevo.nota.trim() : null,
         },
       });
@@ -250,6 +292,7 @@ export const turnoFijoService = {
     return {
       ...actualizado,
       montoAbono: actualizado.montoAbono == null ? null : Number(actualizado.montoAbono),
+      montoMensual: actualizado.montoMensual == null ? null : Number(actualizado.montoMensual),
       turnosCancelados: obsoletas.length,
       // Si el nuevo monto quedó por debajo de lo cobrado, cuánto se cobró de más. El panel avisa para
       // que se revise o anule el cobro que sobra; la edición en sí no lo impide.
@@ -264,7 +307,7 @@ export const turnoFijoService = {
   async pasarASemanal(id: string) {
     const f = await prisma.turnoFijo.findUnique({ where: { id } });
     if (!f || !f.activo) throw NotFound('TurnoFijo', id);
-    if (f.montoAbono == null) throw BusinessRule('Este turno fijo ya cobra por semana');
+    if (f.montoAbono == null && f.montoMensual == null) throw BusinessRule('Este turno fijo ya cobra por semana');
     // Las semanas que cubría el abono ya están pagas: se generan ahora como turnos en $0 (con el abono todavía
     // puesto), así después salen "sin monto" y no como deuda a precio de cancha.
     if (f.vigenciaDesde && f.vigenciaHasta) {
@@ -277,9 +320,9 @@ export const turnoFijoService = {
       }
     }
     const cobrosConservados = await prisma.cobro.count({ where: { turnoFijoId: id } });
-    await prisma.turnoFijo.update({ where: { id }, data: { montoAbono: null } });
+    await prisma.turnoFijo.update({ where: { id }, data: { montoAbono: null, montoMensual: null } });
     sheetsSync.marcarSemanaSucia();
-    return { id, montoAbono: null, cobrosConservados };
+    return { id, montoAbono: null, montoMensual: null, cobrosConservados };
   },
   async eliminar(id: string) {
     const f = await prisma.turnoFijo.findUnique({ where: { id } });
@@ -412,7 +455,7 @@ export const turnoFijoService = {
     // Con abono, el turno ya está pagado por el período: sale 0 y el precio real queda en
     // montoLista para que la caja pueda informar cuánto se bonificó. Fuera del período ya se
     // rechazó arriba (fijoVigenteEn), así que acá el turno siempre cae dentro de lo pagado.
-    const conAbono = fijo.montoAbono != null;
+    const conAbono = fijo.montoAbono != null || fijo.montoMensual != null;
     return prisma.$transaction(async (tx) => {
       const cliente = await tx.cliente.upsert({
         where: { whatsapp },

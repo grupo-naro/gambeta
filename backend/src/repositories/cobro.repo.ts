@@ -29,6 +29,17 @@ export const cobroRepo = {
       where: { bloqueoId, bloqueoMes: { gte: new Date(desde + '-01T00:00:00.000Z'), lte: new Date(hasta + '-01T00:00:00.000Z') } },
       orderBy: { creadoEn: 'asc' },
     }),
+  /** Los cobros de los meses de un turno fijo con cobro mensual, entre dos meses ('YYYY-MM') inclusive. */
+  listByTurnoFijoMeses: (turnoFijoId: string, desde: string, hasta: string) =>
+    prisma.cobro.findMany({
+      where: { turnoFijoId, turnoFijoMes: { gte: new Date(desde + '-01T00:00:00.000Z'), lte: new Date(hasta + '-01T00:00:00.000Z') } },
+      orderBy: { creadoEn: 'asc' },
+    }),
+  /** Lo cobrado de cada mes ('YYYY-MM' → monto) de un turno fijo con cobro mensual. */
+  sumByTurnoFijoPorMes: async (turnoFijoId: string) => {
+    const rows = await prisma.cobro.groupBy({ by: ['turnoFijoMes'], where: { turnoFijoId, turnoFijoMes: { not: null } }, _sum: { monto: true } });
+    return new Map(rows.map((r) => [(r.turnoFijoMes as Date).toISOString().slice(0, 7), Number(r._sum.monto ?? 0)]));
+  },
   /** Lo cobrado de cada mes ('YYYY-MM' → monto) de un entrenamiento recurrente. */
   sumByBloqueoPorMes: async (bloqueoId: string) => {
     const rows = await prisma.cobro.groupBy({ by: ['bloqueoMes'], where: { bloqueoId, bloqueoMes: { not: null } }, _sum: { monto: true } });
