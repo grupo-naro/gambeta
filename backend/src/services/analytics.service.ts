@@ -278,7 +278,7 @@ export const analyticsService = {
     const dia = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
     const mesActual = mesDe(dia.format(new Date()));
 
-    const [cobrosPeriodo, bloqueos, cobrosPorMes] = await Promise.all([
+    const [cobrosPeriodo, bloqueos, cobrosPorMes, montosPropios] = await Promise.all([
       prisma.cobro.findMany({
         where: { bloqueoMes: { not: null }, creadoEn: { gte: desde, lt: hasta } },
         select: { monto: true, medio: true, bloqueoId: true },
@@ -289,6 +289,8 @@ export const analyticsService = {
         orderBy: { creadoEn: 'asc' },
       }),
       prisma.cobro.groupBy({ by: ['bloqueoId', 'bloqueoMes'], where: { bloqueoMes: { not: null }, bloqueoId: { not: null } }, _sum: { monto: true } }),
+      // Los meses con monto propio (o en 0): sin fila, el mes vale el valor de la clase.
+      prisma.bloqueoMesMonto.findMany(),
     ]);
 
     const porMedio = { EFECTIVO: 0, TRANSFERENCIA: 0 };
@@ -304,6 +306,7 @@ export const analyticsService = {
     const pagado = new Map<string, number>();
     for (const r of cobrosPorMes) pagado.set(r.bloqueoId + '|' + (r.bloqueoMes as Date).toISOString().slice(0, 7), Number(r._sum.monto ?? 0));
 
+    const propios = new Map(montosPropios.map((f) => [f.bloqueoId + '|' + f.mes.toISOString().slice(0, 7), Number(f.monto)]));
     let debeTotal = 0;
     const entrenamientos = bloqueos.map((b) => {
       const valor = Number(b.valor);
@@ -312,7 +315,7 @@ export const analyticsService = {
       let debe = 0; let mesesConDeuda = 0;
       // Tope de 60 meses para no recorrer una vida si alguien carga un inicio muy viejo.
       for (let m = inicio, i = 0; m <= fin && i < 60; m = sumarMesesYm(m, 1), i++) {
-        const falta = Math.max(0, valor - (pagado.get(b.id + '|' + m) ?? 0));
+        const falta = Math.max(0, (propios.get(b.id + '|' + m) ?? valor) - (pagado.get(b.id + '|' + m) ?? 0));
         if (falta > 0) { debe += falta; mesesConDeuda += 1; }
       }
       debeTotal += debe;

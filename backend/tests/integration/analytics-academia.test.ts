@@ -130,3 +130,37 @@ describe('analytics de la academia', () => {
     expect((await supertest(app).get('/analytics/academia')).status).toBe(401);
   });
 });
+
+describe('analytics de la academia con montos propios por mes', () => {
+  const fijar = (id: string, mes: string, monto: number) => auth(supertest(app).put(`/bloqueos/${id}/meses/${mes}`)).send({ monto });
+
+  it('la deuda usa el monto propio del mes', async () => {
+    const c = await crearCancha();
+    const b = await altaEntrenamiento(c.id);
+    await fijar(b.body.id, hoy().slice(0, 7), 30000);
+    await cobrar(b.body.id, mesAtras(2), 50000);
+    await cobrar(b.body.id, mesAtras(1), 50000);
+    const res = await get();
+    expect(res.body.total.debe).toBe(30000);
+    expect(res.body.entrenamientos[0]).toMatchObject({ debe: 30000, mesesConDeuda: 1 });
+  });
+
+  it('un mes en 0 no suma deuda ni cuenta como mes con deuda', async () => {
+    const c = await crearCancha();
+    const b = await altaEntrenamiento(c.id);
+    await fijar(b.body.id, hoy().slice(0, 7), 0);
+    await cobrar(b.body.id, mesAtras(2), 50000);
+    await cobrar(b.body.id, mesAtras(1), 50000);
+    expect((await get()).body.entrenamientos[0]).toMatchObject({ debe: 0, mesesConDeuda: 0 });
+  });
+
+  it('un mes pago por completo con monto propio no debe', async () => {
+    const c = await crearCancha();
+    const b = await altaEntrenamiento(c.id);
+    await fijar(b.body.id, mesAtras(2), 20000);
+    await cobrar(b.body.id, mesAtras(2), 20000);
+    await cobrar(b.body.id, mesAtras(1), 50000);
+    await cobrar(b.body.id, hoy().slice(0, 7), 50000);
+    expect((await get()).body.total.debe).toBe(0);
+  });
+});
