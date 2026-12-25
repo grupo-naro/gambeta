@@ -148,7 +148,11 @@ export const bloqueoService = {
       // se quedan con el valor viejo para que no cambie lo que se debía o ya se pagó.
       if (b.recurrente && b.motivo === 'ENTRENAMIENTO' && valor != null && c.valor !== null && c.valor !== valor) {
         const inicio = b.vigenciaDesde ? ymdDe(b.vigenciaDesde).slice(0, 7) : b.creadoEn.toLocaleDateString('en-CA', { timeZone: getEnv().TZ_NEGOCIO }).slice(0, 7);
-        for (let m = inicio, i = 0; m < mesActual && i < 60; m = sumarMeses(m, 1), i++) {
+        // Se recorre hacia atrás desde el mes anterior al actual (tope de 60): si el período es larguísimo,
+        // se congelan los meses recientes y no los más viejos. Los previos a la creación solo si ya tienen pagos.
+        const conPagos = await cobroRepo.sumByBloqueoPorMes(id);
+        for (let m = sumarMeses(mesActual, -1), i = 0; i < 60; m = sumarMeses(m, -1), i++) {
+          if (m < inicio && !conPagos.has(m)) continue;
           if (mesEnPeriodo(b, m) && !propios.has(m)) mesesAFijar.push({ bloqueoId: id, mes: new Date(m + '-01T00:00:00.000Z'), monto: valor });
         }
       }

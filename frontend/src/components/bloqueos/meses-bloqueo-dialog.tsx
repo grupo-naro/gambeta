@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useConfirm } from '@/components/ui/confirm';
 import { anularCobro, fijarMontoMesBloqueo, fijarMontoVariosMesesBloqueo, getMesesBloqueo, registrarCobroBloqueo } from '@/lib/cobros-actions';
-import { estadoMes, etiquetaMes, mesesParaCarga, type MesBloqueo, type MesesBloqueo } from '@/lib/meses-bloqueo';
+import { estadoMes, etiquetaMes, proximosMeses, type MesBloqueo, type MesesBloqueo } from '@/lib/meses-bloqueo';
 import { hoyAR } from '@/lib/fecha';
 import type { MedioPago } from '@/lib/types';
 
@@ -69,7 +69,7 @@ export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { 
           <p className="text-sm text-neutral-600">No hay meses en este período.</p>
         ) : (
           <>
-            <CargaRapida bloqueoId={bloqueoId!} meses={meses} mesActual={mesActual} onCambio={recargar} />
+            <CargaRapida bloqueoId={bloqueoId!} mesActual={mesActual} onCambio={recargar} />
             <p className="text-xs text-muted-foreground">{debe === 0 ? 'No hay meses con deuda en esta vista.' : `${debe} ${debe === 1 ? 'mes con deuda' : 'meses con deuda'}.`} Poné el monto de cada mes y registrá lo que pagó. Con $0 el mes no se cobra.</p>
             <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
               {meses.map((m) => <FilaMes key={`${m.mes}-${m.monto}-${m.pagado}`} bloqueoId={bloqueoId!} m={m} onCambio={recargar} />)}
@@ -82,11 +82,11 @@ export function MesesBloqueoDialog({ bloqueoId, titulo, open, onOpenChange }: { 
 }
 
 /** "Poner $50.000 a los próximos 3 meses": un solo monto para varios meses, desde el actual. */
-function CargaRapida({ bloqueoId, meses, mesActual, onCambio }: { bloqueoId: string; meses: MesBloqueo[]; mesActual: string; onCambio: () => void }) {
+function CargaRapida({ bloqueoId, mesActual, onCambio }: { bloqueoId: string; mesActual: string; onCambio: () => void }) {
   const [monto, setMonto] = useState('');
   const [cantidad, setCantidad] = useState('3');
   const [pending, start] = useTransition();
-  const destino = mesesParaCarga(meses, mesActual, Number(cantidad) || 0);
+  const destino = proximosMeses(mesActual, Number(cantidad) || 0);
   const valido = monto.trim() !== '' && Number(monto) >= 0 && destino.length > 0;
 
   function aplicar() {
@@ -111,7 +111,6 @@ function CargaRapida({ bloqueoId, meses, mesActual, onCambio }: { bloqueoId: str
       <Input type="number" min="1" max="12" inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value)} className="w-16" aria-label="Cantidad de meses" />
       <span>meses</span>
       <Button size="sm" disabled={pending || !valido} onClick={aplicar}>Aplicar</Button>
-      {destino.length < (Number(cantidad) || 0) && <span className="w-full text-xs text-muted-foreground">Solo hay {destino.length} {destino.length === 1 ? 'mes' : 'meses'} desde hoy en esta vista; usá &quot;Siguientes&quot; para ver más.</span>}
     </div>
   );
 }

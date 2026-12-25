@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { etiquetaMes, estadoMes, mesesParaCarga, type MesBloqueo } from './meses-bloqueo';
+import { etiquetaMes, estadoMes, proximosMeses, type MesBloqueo } from './meses-bloqueo';
 
 const m = (mes: string, o: Partial<MesBloqueo> = {}): MesBloqueo => ({ mes, monto: 50000, propio: false, pagado: 0, saldo: 50000, cobros: [], ...o });
 
@@ -26,16 +26,16 @@ describe('estadoMes', () => {
   });
 });
 
-describe('mesesParaCarga', () => {
-  const lista = ['2030-03', '2030-04', '2030-05', '2030-06', '2030-07'].map((x) => m(x));
-  it('devuelve los primeros N meses desde el actual, en orden', () => {
-    expect(mesesParaCarga(lista, '2030-05', 2)).toEqual(['2030-05', '2030-06']);
+describe('proximosMeses', () => {
+  it('cuenta desde el mes actual, sin depender de lo que se esté viendo', () => {
+    expect(proximosMeses('2030-05', 3)).toEqual(['2030-05', '2030-06', '2030-07']);
   });
-  it('no incluye meses anteriores al actual y no pasa de los que hay', () => {
-    expect(mesesParaCarga(lista, '2030-06', 5)).toEqual(['2030-06', '2030-07']);
+  it('cruza el año', () => {
+    expect(proximosMeses('2030-11', 4)).toEqual(['2030-11', '2030-12', '2031-01', '2031-02']);
   });
-  it('cantidad 0 o negativa no devuelve nada', () => {
-    expect(mesesParaCarga(lista, '2030-05', 0)).toEqual([]);
-    expect(mesesParaCarga(lista, '2030-05', -3)).toEqual([]);
+  it('cantidad 0 o negativa no devuelve nada; se topa en 24', () => {
+    expect(proximosMeses('2030-05', 0)).toEqual([]);
+    expect(proximosMeses('2030-05', -3)).toEqual([]);
+    expect(proximosMeses('2030-05', 99)).toHaveLength(24);
   });
 });

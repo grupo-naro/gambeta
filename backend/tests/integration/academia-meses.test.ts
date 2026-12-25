@@ -188,6 +188,30 @@ describe('cambiar el valor de la clase', () => {
     expect(await getPrisma().bloqueoMesMonto.count({ where: { bloqueoId: sinDesde } })).toBe(0);
   });
 
+  it('un mes pasado con pagos anterior a la creación también conserva el valor viejo (clase sin Desde)', async () => {
+    const sinDesde = (await bloqueoService.crear({
+      canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 5, horaInicio: '20:00', horaFin: '21:00', nota: 'Sin desde', valor: 50000,
+    }, adminId)).id;
+    await getPrisma().bloqueo.update({ where: { id: sinDesde }, data: { creadoEn: new Date(sumarM(act, -1) + '-15T12:00:00.000Z') } });
+    const previo = sumarM(act, -3);
+    await bloqueoService.registrarCobro(sinDesde, { monto: 50000, medio: 'EFECTIVO', mes: previo }, adminId);
+    await bloqueoService.editar(sinDesde, { valor: 60000 });
+    const m = (await bloqueoService.meses(sinDesde, { desde: previo, hasta: previo })).meses[0];
+    expect(m).toMatchObject({ monto: 50000, saldo: 0 });
+  });
+
+  it('con un período muy largo se congelan los meses recientes con pagos, no los más viejos', async () => {
+    const larga = (await bloqueoService.crear({
+      canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana: 6, horaInicio: '20:00', horaFin: '21:00', nota: 'Larga',
+      vigenciaDesde: sumarM(act, -70) + '-01', valor: 50000,
+    }, adminId)).id;
+    const reciente = sumarM(act, -2);
+    await bloqueoService.registrarCobro(larga, { monto: 50000, medio: 'EFECTIVO', mes: reciente }, adminId);
+    await bloqueoService.editar(larga, { valor: 60000 });
+    const m = (await bloqueoService.meses(larga, { desde: reciente, hasta: reciente })).meses[0];
+    expect(m).toMatchObject({ monto: 50000, saldo: 0 });
+  });
+
   it('el control de "no menor a lo cobrado" ignora meses pasados y mira el actual sin monto propio', async () => {
     await bloqueoService.registrarCobro(viva, { monto: 50000, medio: 'EFECTIVO', mes: sumarM(act, -1) }, adminId);
     await expect(bloqueoService.editar(viva, { valor: 40000 })).resolves.toBeDefined();

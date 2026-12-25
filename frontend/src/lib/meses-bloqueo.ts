@@ -27,7 +27,12 @@ export function estadoMes(m: Pick<MesBloqueo, 'monto' | 'pagado' | 'saldo'>): Es
   return { tipo: 'no-pago', texto: 'No pagó' };
 }
 
-/** Los primeros `cantidad` meses de la lista desde `mesActual` (inclusive), en orden: para "poner $X a los próximos N meses". */
-export function mesesParaCarga(meses: Pick<MesBloqueo, 'mes'>[], mesActual: string, cantidad: number): string[] {
-  return meses.map((x) => x.mes).filter((x) => x >= mesActual).sort().slice(0, Math.max(0, cantidad));
+/**
+ * Los `cantidad` meses desde `desde` ('YYYY-MM', inclusive), hasta 24: para "poner $X a los próximos N meses".
+ * No depende de la ventana que se esté viendo; el backend informa en `omitidas` los que no caen en el período.
+ */
+export function proximosMeses(desde: string, cantidad: number): string[] {
+  const [y, m] = desde.split('-').map(Number);
+  const n = Math.min(24, Math.max(0, Math.trunc(cantidad)));
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 7));
 }
