@@ -47,6 +47,14 @@
   .mejora{ display:inline-block; background:#2563eb; color:white; border-radius:5px; font-size:8.5pt; font-weight:700; padding:1px 7px; vertical-align:middle; margin-left:6px; }
   .indice{ columns:2; column-gap:30px; }
   .indice li{ margin:5px 0; }
+
+  figure{ margin:12px 0; page-break-inside:avoid; text-align:center; }
+  figure img{ max-width:100%; max-height:105mm; border:1px solid var(--linea); border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  figure.alta img{ max-height:150mm; }
+  figure figcaption{ font-size:9.5pt; color:var(--gris); margin-top:5px; }
+  .par{ display:flex; gap:14px; justify-content:center; align-items:flex-start; page-break-inside:avoid; margin:12px 0; }
+  .par figure{ margin:0; flex:0 1 auto; }
+  .par figure img{ max-height:120mm; }
   @page{ size:A4; margin:0; }
   @media print{ .pag{ padding:18mm 18mm; } }
 </style>
@@ -98,7 +106,7 @@
     <li>Tocá un aviso para ir directo a donde se resuelve (por ejemplo, la pantalla de Sponsors).</li>
     <li>Tocá <b>"Ver todas"</b> para abrir la página completa de notificaciones, ordenada por tipo.</li>
   </ol>
-  <div class="captura"><b>Captura sugerida:</b> la barra superior con la campana y el número, y la lista desplegada con tres avisos.</div>
+  <figure class=""><img src="img/01-campana.png" alt="La campanita con el número y la lista de avisos"><figcaption>La campanita con el número y la lista de avisos</figcaption></figure>
 
   <div class="caja tip"><span class="et">Los avisos se van solos</span>
     No hace falta marcarlos como leídos. Cada aviso desaparece cuando lo resolvés: se registra el pago del sponsor, o se carga el stock del producto. La campana se actualiza sola cada minuto.</div>
@@ -120,8 +128,9 @@
     <li>Elegí el mes en que <b>empieza</b>. Si ya se sabe cuándo termina el contrato, elegí también el mes en que <b>termina</b>.</li>
     <li>Tocá <b>"Cargar sponsor"</b>.</li>
   </ol>
-  <div class="captura"><b>Captura sugerida:</b> el formulario "Nuevo sponsor" completo.</div>
+  <figure class=""><img src="img/03-sponsor-nuevo.png" alt="Formulario para cargar un sponsor"><figcaption>Formulario para cargar un sponsor</figcaption></figure>
 
+  <figure class=""><img src="img/02-sponsors.png" alt="Pantalla de Sponsors: pagos pendientes arriba y la lista de sponsors"><figcaption>Pantalla de Sponsors: pagos pendientes arriba y la lista de sponsors</figcaption></figure>
   <h3>Registrar un pago</h3>
   <ol>
     <li>En la lista, tocá <b>"Cobros por mes"</b> en el sponsor.</li>
@@ -131,6 +140,7 @@
   <div class="caja tip"><span class="et">Un mes distinto al canon</span>
     Si un mes se acordó otro monto (un descuento, por ejemplo), cambiá el monto de ese mes en el mismo diálogo. También se puede dejar en $0 un mes sin cargo. Los meses ya cobrados no cambian si más adelante subís el canon.</div>
 
+  <figure class="alta"><img src="img/04-sponsor-meses.png" alt="Cobros por mes de un sponsor: pagado, pagado en parte y sin pagar"><figcaption>Cobros por mes de un sponsor: pagado, pagado en parte y sin pagar</figcaption></figure>
   <h3>Los avisos de pago</h3>
   <ul>
     <li>El aviso empieza <b>5 días antes</b> del vencimiento y sigue hasta que el mes se paga completo.</li>
@@ -159,11 +169,12 @@
     <li>Poné el monto. <b>Si es en dólares</b>, el sistema pide el <b>dólar de compra</b> (cuántos pesos costaba un dólar ese día) y te muestra al instante cuántos pesos son.</li>
     <li>Tocá <b>"Cargar gasto"</b>.</li>
   </ol>
-  <div class="captura"><b>Captura sugerida:</b> el formulario de un gasto en dólares, con el cálculo "Son $...".</div>
+  <figure class=""><img src="img/06-gasto-nuevo.png" alt="Un gasto en dólares: el sistema muestra cuántos pesos son"><figcaption>Un gasto en dólares: el sistema muestra cuántos pesos son</figcaption></figure>
 
   <div class="caja tip"><span class="et">El dólar queda guardado en cada gasto</span>
     Cada gasto en dólares guarda la cotización con la que se cargó. Si después el dólar cambia, los gastos viejos no se modifican. El sistema te sugiere la última cotización usada para ahorrarte tipeo.</div>
 
+  <figure class=""><img src="img/05-gastos.png" alt="Pantalla de Gastos: totales, semanas, meses del año y lista"><figcaption>Pantalla de Gastos: totales, semanas, meses del año y lista</figcaption></figure>
   <h3>Cómo leer la pantalla</h3>
   <ul>
     <li><b>Arriba:</b> el total del mes en pesos, lo gastado en pesos y lo gastado en dólares. Con "Anterior" y "Siguiente" cambiás de mes.</li>
@@ -192,9 +203,10 @@
   </ul>
   <div class="caja imp"><span class="et">Para que el resultado sea fiel</span>
     Cargá el <b>costo</b> de todos los productos del buffet. Si se vendieron productos sin costo cargado, la pantalla lo avisa en naranja: esas unidades no restan nada y el resultado sale algo mayor al real. No incluye el mostrador tercero (es una caja aparte) ni los alquileres del buffet.</div>
-  <div class="captura"><b>Captura sugerida:</b> la pestaña Resultado con las tarjetas de Ingresos, Buffet y Gastos.</div>
+  <figure class=""><img src="img/07-resultado.png" alt="Pestaña Resultado dentro de Analíticas"><figcaption>Pestaña Resultado dentro de Analíticas</figcaption></figure>
 
   <h3>Pestaña Academia <span class="mejora">MEJORA</span></h3>
+  <figure class=""><img src="img/08-dashboard-academia.png" alt="Academia en Analíticas, con la tabla por sector"><figcaption>Academia en Analíticas, con la tabla por sector</figcaption></figure>
   <ul>
     <li>Una tabla <b>por sector</b> (fútbol femenino, fútbol masculino, pádel y "sin sector") con lo cobrado y lo que se debe de cada uno.</li>
     <li>El listado de entrenamientos muestra el sector de cada uno. Las clases de pádel cobradas clase por clase figuran como <b>"Clase por clase"</b>, y su deuda se cuenta en clases en lugar de meses.</li>
@@ -237,7 +249,7 @@
   </ol>
   <div class="caja tip"><span class="et">En la caja y en las analíticas</span>
     Los pagos de clase por clase cuentan como <b>Academia</b> en la Caja y en las Analíticas, igual que los pagos mensuales.</div>
-  <div class="captura"><b>Captura sugerida:</b> la lista de academia con los botones de sector, y el diálogo "¿Cómo cobra?".</div>
+  <figure class=""><img src="img/09-academia.png" alt="Academia con los botones de sector y las formas de cobro"><figcaption>Academia con los botones de sector y las formas de cobro</figcaption></figure>
 </section>
 
 <!-- ============ FIJOS ============ -->
@@ -264,7 +276,7 @@
 
   <h3>Ver quién debe</h3>
   <p>En la lista de turnos fijos, al lado del nombre del cliente aparece una etiqueta naranja <b>"DEBE $100.000 · 2 meses"</b> cuando hay meses sin pagar. Cuenta los meses del período hasta el mes actual (el mes en curso incluido) y no cuenta los meses futuros ni los que están sin cargo. Cuando el cliente se pone al día, la etiqueta desaparece.</p>
-  <div class="captura"><b>Captura sugerida:</b> la lista de turnos fijos con una etiqueta "DEBE".</div>
+  <figure class=""><img src="img/10-fijos.png" alt="Lista de turnos fijos con la etiqueta DEBE"><figcaption>Lista de turnos fijos con la etiqueta DEBE</figcaption></figure>
 
   <div class="caja imp"><span class="et">Pasar un turno fijo a cobro por semana</span>
     Es posible, pero <b>no se puede si hay meses ya vencidos con saldo sin cobrar</b>: el sistema avisa cuáles son. Primero hay que cobrarlos, o dejarlos en $0 si se perdonan. Es un cambio de un solo sentido: no se puede volver al cobro por mes.</div>
@@ -293,7 +305,7 @@
     <li>En el Catálogo, los botones de filtro te dejan ver solo los accesorios o solo lo de buffet. Los accesorios llevan una marca "Accesorio".</li>
     <li>En el <b>cierre de caja</b> y en las <b>analíticas</b> se muestra aparte cuánto se vendió en accesorios.</li>
   </ol>
-  <div class="captura"><b>Captura sugerida:</b> el Catálogo con las columnas de costo y ganancia y los filtros de accesorios.</div>
+  <figure class=""><img src="img/11-catalogo.png" alt="Catálogo del buffet con costo y ganancia, y filtros de accesorios"><figcaption>Catálogo del buffet con costo y ganancia, y filtros de accesorios</figcaption></figure>
 </section>
 
 <section class="pag salto">
@@ -311,9 +323,10 @@
   </ol>
   <div class="caja imp"><span class="et">Requisitos</span>
     La caja del mostrador tiene que estar <b>abierta</b>. En el mostrador secundario, solo se puede entregar sin cargo lo que tiene asignado, igual que en una venta.</div>
-  <div class="captura"><b>Captura sugerida:</b> el mostrador con el botón "Sin cargo" y el cuadro de motivo.</div>
+  <div class="par"><figure class="alta"><img src="img/15-mostrador-carrito.png" alt="1) Armar el pedido"><figcaption>1) Armar el pedido</figcaption></figure><figure class="alta"><img src="img/16-mostrador-sin-cargo.png" alt="2) Elegir motivo y entregar"><figcaption>2) Elegir motivo y entregar</figcaption></figure></div>
 
   <h3>Ver el reporte (en el panel del administrador)</h3>
+  <figure class=""><img src="img/12-sin-cargo.png" alt="Reporte de consumo sin cargo"><figcaption>Reporte de consumo sin cargo</figcaption></figure>
   <ol>
     <li>Entrá a <b>Buffet → Sin cargo</b>.</li>
     <li>Elegí el rango de fechas y, si querés, un motivo, y tocá <b>"Ver"</b>.</li>
@@ -332,6 +345,7 @@
   <span class="donde">Operación → Caja</span>
   <p>La caja suma un cuadro nuevo: <b>"Sponsors"</b>, junto a Turnos, Cuotas, Abonos, Eventos y Academia. El total sigue sumando todo.</p>
 
+  <figure class=""><img src="img/13-caja.png" alt="Caja con el cuadro nuevo de Sponsors"><figcaption>Caja con el cuadro nuevo de Sponsors</figcaption></figure>
   <h3>Descargar en PDF <span class="nuevo">NUEVO</span></h3>
   <p>Hay botón <b>"Descargar PDF"</b> en estas pantallas:</p>
   <ul>
@@ -352,6 +366,7 @@
   <div class="caja info"><span class="et">Mercado Pago no cambia</span>
     Este plazo es solo para transferencias. Las reservas pagadas con Mercado Pago mantienen su plazo habitual.</div>
 
+  <figure class=""><img src="img/14-configuracion.png" alt="Configuración: plazo para pagar por transferencia"><figcaption>Configuración: plazo para pagar por transferencia</figcaption></figure>
   <h3>Uso desde el celular <span class="mejora">MEJORA</span></h3>
   <p>En pantalla angosta, el botón "Salir" muestra solo el ícono, así la barra superior no queda apretada con la campanita y el email. En pantallas más grandes sigue diciendo "Salir".</p>
 </section>

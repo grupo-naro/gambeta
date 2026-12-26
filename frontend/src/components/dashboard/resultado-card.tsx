@@ -44,7 +44,7 @@ export function ResultadoCard({ r }: { r: ResultadoResumen }) {
               {buffet.sinCargoValor > 0 && <Fila label="Entregado sin cargo (a precio de venta)" valor={money(buffet.sinCargoValor)} />}
             </ul>
             {buffet.unidadesSinCosto > 0 && (
-              <p className="mt-2 text-xs text-amber-700">{buffet.unidadesSinCosto} unidades se vendieron sin costo cargado: no restan nada, así que el resultado sale de más. Cargá el costo en Buffet → Productos.</p>
+              <p className="mt-2 text-xs text-amber-700">{buffet.unidadesSinCosto} unidades se vendieron sin costo cargado: no restan nada, así que el resultado sale de más. Cargá el costo en Buffet → Catálogo.</p>
             )}
           </CardContent>
         </Card>
