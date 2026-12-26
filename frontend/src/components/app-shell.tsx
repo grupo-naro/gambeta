@@ -7,6 +7,8 @@ import { NavLink } from '@/components/nav-link';
 import { navAgrupado } from '@/components/nav-items';
 import { MobileNav } from '@/components/mobile-nav';
 import { ConfirmProvider } from '@/components/ui/confirm';
+import { Campana } from '@/components/notificaciones/campana';
+import type { Notificaciones } from '@/lib/notificaciones';
 import type { Rol } from '@/lib/types';
 
 // El PNG es 1695x1877 (retrato) y con fondo transparente. Se le fija el alto y se deja el
@@ -15,7 +17,7 @@ import type { Rol } from '@/lib/types';
 // `alt` va explícito en cada uso: con el spread, jsx-a11y/alt-text no puede verificarlo.
 const LOGO = { src: '/logo.png', width: 1695, height: 1877 };
 
-export function AppShell({ email, rol, children }: { email: string; rol: Rol; children: React.ReactNode }) {
+export function AppShell({ email, rol, notificaciones, children }: { email: string; rol: Rol; notificaciones?: Notificaciones | null; children: React.ReactNode }) {
   const initial = (email?.[0] ?? 'A').toUpperCase();
   return (
     <div className="flex min-h-screen bg-neutral-50">
@@ -53,6 +55,7 @@ export function AppShell({ email, rol, children }: { email: string; rol: Rol; ch
             <Image {...LOGO} alt="" sizes="32px" className="h-7 w-auto" /> Gambeteando
           </span>
           <div className="ml-auto flex items-center gap-3">
+            {notificaciones && <Campana notificaciones={notificaciones} />}
             <span className="hidden text-sm text-neutral-600 sm:inline">{email}</span>
             <form action={logout}>
               <Button variant="ghost" size="sm" type="submit" className="text-neutral-600 hover:text-neutral-900">

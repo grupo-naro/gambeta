@@ -3,9 +3,8 @@ import { getSession } from '@/lib/session';
 import { ApiAuthError } from '@/lib/types';
 import { AppShell } from '@/components/app-shell';
 import { AutoRefresh } from '@/components/auto-refresh';
-import { AvisoSponsors } from '@/components/sponsors/aviso-sponsors';
 import { apiFetch } from '@/lib/api';
-import type { AlertasSponsors } from '@/lib/sponsors';
+import { SIN_NOTIFICACIONES, type Notificaciones } from '@/lib/notificaciones';
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   let session;
@@ -15,10 +14,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     if (e instanceof ApiAuthError) redirect('/login');
     throw e;
   }
-  // Solo el administrador ve los sponsors. Si el aviso falla no tumba el panel: simplemente no se muestra.
-  let avisos: AlertasSponsors | null = null;
+  // Solo el administrador ve las notificaciones. Si fallan no tumban el panel: la campana queda sin avisos.
+  let notificaciones: Notificaciones = SIN_NOTIFICACIONES;
   if (session.rol === 'ADMIN') {
-    try { avisos = await apiFetch<AlertasSponsors>('/sponsors/alertas'); } catch { avisos = null; }
+    try { notificaciones = await apiFetch<Notificaciones>('/notificaciones'); } catch { notificaciones = SIN_NOTIFICACIONES; }
   }
-  return <AppShell email={session.email} rol={session.rol}><AutoRefresh />{avisos && <AvisoSponsors avisos={avisos} />}{children}</AppShell>;
+  return <AppShell email={session.email} rol={session.rol} notificaciones={session.rol === 'ADMIN' ? notificaciones : null}><AutoRefresh />{children}</AppShell>;
 }
