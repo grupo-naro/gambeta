@@ -449,6 +449,10 @@ model Cobro {
   bloqueoFecha    DateTime?    @db.Date
   /// Mes (primer día) que paga este cobro en un turno fijo con cobro mensual. null en el resto.
   turnoFijoMes    DateTime?    @db.Date
+  /// Sponsor al que le cobra este cobro (origen 'SPONSOR') y el mes (primer día) que paga.
+  sponsorId       String?
+  sponsor         Sponsor?     @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
+  sponsorMes      DateTime?    @db.Date
   monto           Decimal      @db.Decimal(10, 2)
   medio           MedioPago
   origen          String       @default("MANUAL")
@@ -461,6 +465,7 @@ model Cobro {
   @@index([suscripcionId])
   @@index([turnoFijoId])
   @@index([bloqueoId])
+  @@index([sponsorId])
 }
 
 enum EstadoCajaBuffet {
@@ -843,4 +848,35 @@ model ConsumoSinCargoLinea {
   costoUnit  Decimal?        @db.Decimal(10, 2)
 
   @@index([consumoId])
+}
+
+/// Una marca que le paga un canon mensual al complejo por publicidad. `desde`/`hasta` son el primer día del
+/// primer y del último mes del contrato (`hasta` null = sin fecha de baja). Cada mes puede tener su monto
+/// propio (SponsorMesMonto); si no, vale `montoMensual`. Los pagos son Cobros con origen 'SPONSOR'.
+model Sponsor {
+  id             String   @id @default(cuid())
+  nombre         String
+  contacto       String?
+  /// Lo que recibe el sponsor a cambio (cartel, camisetas, mención…).
+  descripcion    String?
+  montoMensual   Decimal  @db.Decimal(12, 2)
+  /// Día del mes (1 a 28) en que vence el pago.
+  diaVencimiento Int
+  desde          DateTime @db.Date
+  hasta          DateTime? @db.Date
+  creadoEn       DateTime @default(now())
+
+  meses  SponsorMesMonto[]
+  cobros Cobro[]
+}
+
+model SponsorMesMonto {
+  id        String   @id @default(cuid())
+  sponsorId String
+  sponsor   Sponsor  @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  /// Primer día del mes.
+  mes       DateTime @db.Date
+  monto     Decimal  @db.Decimal(12, 2)
+
+  @@unique([sponsorId, mes])
 }

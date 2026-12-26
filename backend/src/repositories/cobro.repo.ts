@@ -87,6 +87,7 @@ export const cobroRepo = {
         suscripcion: { select: { cliente: { select: { nombre: true } } } },
         turnoFijo: { select: { clienteNombre: true } },
         bloqueo: { select: { nota: true, cancha: { select: { nombre: true } } } },
+        sponsor: { select: { nombre: true } },
       },
     }),
 };

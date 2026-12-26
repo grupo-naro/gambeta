@@ -1,4 +1,5 @@
 import { anularCobro, cobrarMesFijo, fijarMontoMesBloqueo, fijarMontoMesFijo, fijarMontoVariosMesesBloqueo, fijarMontoVariosMesesFijo, getMesesBloqueo, getMesesFijo, registrarCobroBloqueo } from './cobros-actions';
+import { cobrarMesSponsor, fijarMontoMesSponsor, fijarMontoVariosMesesSponsor, getMesesSponsor } from './sponsors-actions';
 import type { MesesBloqueo } from './meses-bloqueo';
 import type { MedioPago } from './types';
 
@@ -21,4 +22,8 @@ export const mesesApiBloqueo: MesesApi = {
 export const mesesApiFijo: MesesApi = {
   getMeses: getMesesFijo, fijarMonto: fijarMontoMesFijo, fijarVarios: fijarMontoVariosMesesFijo,
   cobrar: cobrarMesFijo, anular: anularCobro,
+};
+export const mesesApiSponsor: MesesApi = {
+  getMeses: getMesesSponsor, fijarMonto: fijarMontoMesSponsor, fijarVarios: fijarMontoVariosMesesSponsor,
+  cobrar: cobrarMesSponsor, anular: anularCobro,
 };

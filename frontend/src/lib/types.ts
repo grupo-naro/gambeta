@@ -161,9 +161,9 @@ export interface BuffetResumen {
 export interface CajaReporte {
   desde: string; hasta: string; total: number;
   porMedio: { EFECTIVO: number; TRANSFERENCIA: number };
-  porConcepto: { turnos: number; cuotas: number; abonos: number; eventos: number; academia: number };
+  porConcepto: { turnos: number; cuotas: number; abonos: number; eventos: number; academia: number; sponsors?: number };
   porCancha: { canchaId: string; nombre: string; total: number }[];
-  cobros: { id: string; creadoEn: string; monto: number; medio: MedioPago; concepto: 'TURNO' | 'CUOTA' | 'ABONO' | 'EVENTO' | 'ACADEMIA'; cancha: string; cliente: string; registradoPor: string }[];
+  cobros: { id: string; creadoEn: string; monto: number; medio: MedioPago; concepto: 'TURNO' | 'CUOTA' | 'ABONO' | 'EVENTO' | 'ACADEMIA' | 'SPONSOR'; cancha: string; cliente: string; registradoPor: string }[];
 }
 
 export interface SheetsInfo { configurado: boolean; url: string | null }

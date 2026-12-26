@@ -1,4 +1,4 @@
-import { Sun, LayoutDashboard, CalendarDays, CalendarRange, CalendarCheck, LandPlot, CalendarClock, Ban, Settings, Users, Activity, Wallet, Contact, ShoppingBasket, Handshake, GraduationCap, BadgeCheck, Receipt, type LucideIcon } from 'lucide-react';
+import { Sun, LayoutDashboard, CalendarDays, CalendarRange, CalendarCheck, LandPlot, CalendarClock, Ban, Settings, Users, Activity, Wallet, Contact, ShoppingBasket, Handshake, GraduationCap, BadgeCheck, Receipt, Megaphone, type LucideIcon } from 'lucide-react';
 import type { Rol } from '@/lib/types';
 import { SOCIOS_HABILITADO } from '@/lib/features';
 
@@ -33,6 +33,7 @@ export const nav: NavItem[] = [
   // acá, detrás del flag, para reactivarla sin reescribir el menú. Ver lib/features.ts.
   ...(SOCIOS_HABILITADO ? [{ href: '/socios', label: 'Socios', icon: BadgeCheck, roles: SOLO_ADMIN, grupo: 'Administración' as const }] : []),
   { href: '/gastos', label: 'Gastos', icon: Receipt, roles: SOLO_ADMIN, grupo: 'Administración' },
+  { href: '/sponsors', label: 'Sponsors', icon: Megaphone, roles: SOLO_ADMIN, grupo: 'Administración' },
   { href: '/configuracion', label: 'Configuración', icon: Settings, roles: SOLO_ADMIN, grupo: 'Administración' },
   { href: '/usuarios', label: 'Usuarios', icon: Users, roles: SOLO_ADMIN, grupo: 'Administración' },
   { href: '/actividad', label: 'Actividad', icon: Activity, roles: SOLO_ADMIN, grupo: 'Administración' },

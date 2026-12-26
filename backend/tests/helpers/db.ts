@@ -24,6 +24,7 @@ export async function resetTables(): Promise<void> {
   const p = getPrisma();
   await p.$transaction([
     p.visita.deleteMany(),
+    p.sponsorMesMonto.deleteMany(),
     p.cuentaBuffetLinea.deleteMany(),
     p.cuentaBuffet.deleteMany(),
     p.consumoSinCargoLinea.deleteMany(),
@@ -42,6 +43,7 @@ export async function resetTables(): Promise<void> {
     p.gasto.deleteMany(),
     p.auditLog.deleteMany(),
     p.cobro.deleteMany(),
+    p.sponsor.deleteMany(),
     p.pago.deleteMany(),
     p.reservaSector.deleteMany(),
     p.reserva.deleteMany(),
