@@ -6,8 +6,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import { eliminarGasto } from '@/lib/gastos-actions';
+import { ultimoDia } from '@/lib/gastos';
 import { etiquetaMesGasto, etiquetaSemana, mesVecino, type Gasto, type GastosDelAnio, type GastosDelMes } from '@/lib/gastos';
 import { GastoDialog } from './gasto-dialog';
+import { DescargarPdfSimple } from '@/components/descargar-pdf-simple';
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 const usd = (n: number) => 'US$ ' + Number(n || 0).toLocaleString('es-AR');
@@ -30,7 +32,10 @@ export function GastosPanel({ mes, hoy, datos, anio }: { mes: string; hoy: strin
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Gastos</h1>
-        <Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" /> Nuevo gasto</Button>
+        <div className="flex flex-wrap gap-2">
+          <DescargarPdfSimple vista="gastos" datos={datos} periodo={{ desde: `${mes}-01`, hasta: ultimoDia(mes), etiqueta: etiquetaMesGasto(mes) }} />
+          <Button onClick={() => setNuevo(true)}><Plus className="mr-1 h-4 w-4" /> Nuevo gasto</Button>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-2">

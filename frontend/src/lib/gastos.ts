@@ -18,6 +18,12 @@ export function pesosDeGasto(moneda: MonedaGasto, monto: number, cotizacion: num
   return Math.round(monto * cotizacion * 100) / 100;
 }
 
+/** Último día ('YYYY-MM-DD') del mes 'YYYY-MM'. */
+export const ultimoDia = (ym: string): string => {
+  const [y, m] = ym.split('-').map(Number);
+  return ym + '-' + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0');
+};
+
 export const mesValido = (m: string | undefined): m is string => !!m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
 
 export function mesVecino(ym: string, n: number): string {

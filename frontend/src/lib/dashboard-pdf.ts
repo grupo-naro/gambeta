@@ -2,7 +2,9 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { etiquetaDia } from './dashboard-buffet';
 import { diaYHora, textoMeses } from './dashboard-academia';
-import type { AcademiaResumen, BuffetDia, BuffetResumen, IngresoDia, ReservasResumen } from './types';
+import type { GastosDelMes } from './gastos';
+import { etiquetaMotivo, type SinCargoReporte } from './sin-cargo';
+import type { AcademiaResumen, BuffetDia, BuffetResumen, IngresoDia, ReservasResumen, ResultadoResumen } from './types';
 
 /** Período que cubre el PDF: 'YYYY-MM-DD' inclusivo en los dos extremos, y cómo se llama ("Este mes"). */
 export interface PeriodoPdf { desde: string; hasta: string; etiqueta: string }
@@ -15,7 +17,7 @@ const VERDE: [number, number, number] = [22, 101, 52];
 const GRIS: [number, number, number] = [90, 90, 90];
 
 /** Nombre del archivo: gambeteando-buffet-2026-11-02_2026-11-08.pdf */
-export function nombreArchivoPdf(vista: 'canchas' | 'buffet' | 'academia', p: PeriodoPdf): string {
+export function nombreArchivoPdf(vista: 'canchas' | 'buffet' | 'academia' | 'resultado' | 'gastos' | 'sin-cargo', p: PeriodoPdf): string {
   return `gambeteando-${vista}-${p.desde}_${p.hasta}.pdf`;
 }
 
@@ -184,5 +186,117 @@ export function pdfCanchas(d: DatosCanchasPdf, p: PeriodoPdf): jsPDF {
       columnStyles: { 1: { halign: 'right' } },
     });
   }
+  return doc;
+}
+
+const fmtFecha = (ymd: string) => fmtYmd(ymd);
+
+/** PDF de la vista Resultado: ingresos por concepto, el buffet, los gastos y lo que queda. */
+export function pdfResultado(r: ResultadoResumen, p: PeriodoPdf): jsPDF {
+  const doc = new jsPDF();
+  let y = encabezado(doc, 'Resultado del período', p);
+
+  y = subtitulo(doc, 'Resumen', y);
+  autoTable(doc, {
+    ...estiloTabla, startY: y, theme: 'plain', styles: { fontSize: 11 },
+    body: [
+      ['Ingresos', money(r.ingresos.total)],
+      ['Costo de la mercadería vendida', '- ' + money(r.buffet.costoMercaderia)],
+      ['Gastos', '- ' + money(r.gastos.total)],
+      ['Resultado', money(r.resultado)],
+    ],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 }, 1: { halign: 'right' } },
+    didParseCell: (d) => { if (d.section === 'body' && d.row.index === 3) d.cell.styles.fontStyle = 'bold'; },
+  });
+
+  y = subtitulo(doc, 'Ingresos', finTabla(doc) + 8);
+  const c = r.ingresos.porConcepto;
+  autoTable(doc, {
+    ...estiloTabla, startY: y, head: [['Concepto', 'Monto']],
+    body: [['Turnos', c.turnos], ['Abonos de fijos', c.abonos], ['Academia', c.academia], ['Cuotas de socios', c.cuotas], ['Eventos', c.eventos], ['Sponsors', c.sponsors], ['Buffet (ventas)', r.ingresos.buffet]]
+      .map(([k, v]) => [String(k), money(Number(v))]),
+    columnStyles: { 1: { halign: 'right' } },
+  });
+
+  y = subtitulo(doc, 'Buffet', finTabla(doc) + 8);
+  autoTable(doc, {
+    ...estiloTabla, startY: y, theme: 'plain', styles: { fontSize: 10 },
+    body: [
+      ['Ventas', money(r.buffet.ventas)], ['De las cuales accesorios', money(r.buffet.accesorios)],
+      ['Costo de la mercadería', money(r.buffet.costoMercaderia)], ['Ganancia', money(r.buffet.ganancia)],
+      ...(r.buffet.sinCargoValor > 0 ? [['Entregado sin cargo (a precio de venta)', money(r.buffet.sinCargoValor)]] : []),
+    ],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 } },
+  });
+  doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS);
+  let nota = finTabla(doc) + 6;
+  if (r.buffet.unidadesSinCosto > 0) { doc.text(`${r.buffet.unidadesSinCosto} unidades se vendieron sin costo cargado: no restan nada y el resultado sale de más.`, 14, nota); nota += 5; }
+  doc.text('No incluye el mostrador tercero (caja aparte) ni los alquileres del buffet. Gastos cargados: ' + r.gastos.cantidad + '.', 14, nota);
+  return doc;
+}
+
+/** PDF de los gastos de un mes: totales, por semana y el detalle (en dólares con su cotización). */
+export function pdfGastos(g: GastosDelMes, p: PeriodoPdf): jsPDF {
+  const doc = new jsPDF();
+  let y = encabezado(doc, 'Gastos', p);
+
+  y = subtitulo(doc, 'Resumen', y);
+  autoTable(doc, {
+    ...estiloTabla, startY: y, theme: 'plain', styles: { fontSize: 10 },
+    body: [['Total (en pesos)', money(g.resumen.total)], ['Gastado en pesos', money(g.resumen.pesos)], ['Gastado en dólares', 'US$ ' + Number(g.resumen.dolares || 0).toLocaleString('es-AR')]],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 55 } },
+  });
+
+  if (g.resumen.semanas.length > 0) {
+    y = subtitulo(doc, 'Por semana (lunes a domingo)', finTabla(doc) + 8);
+    autoTable(doc, {
+      ...estiloTabla, startY: y, head: [['Semana', 'Total']],
+      body: g.resumen.semanas.map((s) => [`${fmtFecha(s.desde)} al ${fmtFecha(s.hasta)}`, money(s.total)]),
+      columnStyles: { 1: { halign: 'right' } },
+    });
+  }
+
+  y = subtitulo(doc, 'Detalle', finTabla(doc) + 8);
+  if (g.gastos.length === 0) {
+    doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...GRIS).text('Sin gastos en el período.', 14, y + 6);
+  } else {
+    autoTable(doc, {
+      ...estiloTabla, startY: y, head: [['Fecha', 'Concepto', 'Moneda', 'Monto', 'Cotización', 'En pesos']],
+      body: g.gastos.map((x) => [fmtFecha(x.fecha), x.concepto, x.moneda === 'USD' ? 'Dólares' : 'Pesos', (x.moneda === 'USD' ? 'US$ ' : '$') + Number(x.monto).toLocaleString('es-AR'), x.cotizacion != null ? money(x.cotizacion) : '—', money(x.montoPesos)]),
+      columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
+    });
+  }
+  return doc;
+}
+
+/** PDF del consumo sin cargo: totales, por motivo, por producto y cada entrega con su destinatario. */
+export function pdfSinCargo(r: SinCargoReporte, p: PeriodoPdf): jsPDF {
+  const doc = new jsPDF();
+  let y = encabezado(doc, 'Consumo sin cargo', p);
+
+  y = subtitulo(doc, 'Resumen', y);
+  autoTable(doc, {
+    ...estiloTabla, startY: y, theme: 'plain', styles: { fontSize: 10 },
+    body: [['Unidades entregadas', String(r.resumen.unidades)], ['A precio de venta', money(r.resumen.valor)], ['Lo que costó', money(r.resumen.costo)]],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 55 } },
+  });
+  if (r.resumen.unidadesSinCosto > 0) {
+    doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS).text(`${r.resumen.unidadesSinCosto} unidades sin costo cargado.`, 14, finTabla(doc) + 6);
+  }
+
+  if (r.consumos.length === 0) {
+    doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...GRIS).text('No hay consumos sin cargo en el período.', 14, finTabla(doc) + 14);
+    return doc;
+  }
+  y = subtitulo(doc, 'Por motivo', finTabla(doc) + 12);
+  autoTable(doc, { ...estiloTabla, startY: y, head: [['Motivo', 'Unidades', 'Valor']], body: r.resumen.porMotivo.map((m) => [etiquetaMotivo(m.motivo), String(m.unidades), money(m.valor)]), columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } } });
+  y = subtitulo(doc, 'Por producto', finTabla(doc) + 8);
+  autoTable(doc, { ...estiloTabla, startY: y, head: [['Producto', 'Unidades', 'Valor']], body: r.resumen.porProducto.map((x) => [x.nombre, String(x.unidades), money(x.valor)]), columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } } });
+  y = subtitulo(doc, 'Detalle', finTabla(doc) + 8);
+  autoTable(doc, {
+    ...estiloTabla, startY: y, head: [['Fecha', 'Motivo', 'Para', 'Qué', 'Valor']],
+    body: r.consumos.map((c) => [new Date(c.creadoEn).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }), etiquetaMotivo(c.motivo), c.destinatario ?? '—', c.lineas.map((l) => `${l.nombre} ×${l.cantidad}`).join(', ') + (c.nota ? ` (${c.nota})` : ''), money(c.valor)]),
+    columnStyles: { 4: { halign: 'right' } },
+  });
   return doc;
 }

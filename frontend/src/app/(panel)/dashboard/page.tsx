@@ -69,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const r = await safe(apiFetch<ResultadoResumen>(`/analytics/resultado?${qs}`), vacio);
     return (
       <div className="space-y-6">
-        {encabezado(null)}
+        {encabezado(<DescargarPdf vista="resultado" datos={r} periodo={periodoPdf} />)}
         <ResultadoCard r={r} />
       </div>
     );

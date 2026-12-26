@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api';
 import { hoyAR } from '@/lib/fecha';
 import { MOTIVOS_SIN_CARGO, etiquetaMotivo, rangoValido, type MotivoSinCargo, type SinCargoReporte } from '@/lib/sin-cargo';
 import { SubNavBuffet } from '@/components/buffet/sub-nav';
+import { DescargarPdfSimple } from '@/components/descargar-pdf-simple';
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 const fmt = (iso: string) => new Date(iso).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' });
@@ -37,6 +38,7 @@ export default async function SinCargoPage({ searchParams }: { searchParams: Pro
           </select>
         </label>
         <button type="submit" className="h-9 rounded-lg bg-neutral-900 px-4 font-medium text-white">Ver</button>
+        <DescargarPdfSimple vista="sin-cargo" datos={r} periodo={{ desde, hasta, etiqueta: motivo ? etiquetaMotivo(motivo) : 'Todos los motivos' }} />
       </form>
 
       <div className="grid gap-3 sm:grid-cols-3">

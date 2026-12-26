@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { filasPorDia, fmtYmd, nombreArchivoPdf, pdfAcademia, pdfBuffet, pdfCanchas } from './dashboard-pdf';
-import type { AcademiaResumen, BuffetDia, BuffetResumen } from './types';
+import { filasPorDia, fmtYmd, nombreArchivoPdf, pdfAcademia, pdfBuffet, pdfCanchas, pdfGastos, pdfResultado, pdfSinCargo } from './dashboard-pdf';
+import type { GastosDelMes } from './gastos';
+import type { SinCargoReporte } from './sin-cargo';
+import type { AcademiaResumen, BuffetDia, BuffetResumen, ResultadoResumen } from './types';
 
 const dia = (fecha: string, unidades: number, efectivo: number, transferencia: number): BuffetDia => ({
   fecha, unidades, efectivo, transferencia, total: efectivo + transferencia,
@@ -71,5 +73,45 @@ describe('generación del PDF', () => {
       ingresosPorDia: [{ fecha: '2026-11-08', total: 100000 }, { fecha: '2026-11-07', total: 250000 }],
     }, periodo);
     expect(esPdf(doc)).toBe('%PDF-');
+  });
+});
+
+describe('PDF del resultado, los gastos y el sin cargo', () => {
+  const periodo = { desde: '2026-12-01', hasta: '2026-12-31', etiqueta: 'Este mes' };
+  const esPdf = (d: { output: (t: 'arraybuffer') => ArrayBuffer }) => new TextDecoder().decode(new Uint8Array(d.output('arraybuffer')).slice(0, 5));
+
+  it('el nombre del archivo sirve para las vistas nuevas', () => {
+    expect(nombreArchivoPdf('resultado', periodo)).toBe('gambeteando-resultado-2026-12-01_2026-12-31.pdf');
+    expect(nombreArchivoPdf('gastos', periodo)).toBe('gambeteando-gastos-2026-12-01_2026-12-31.pdf');
+    expect(nombreArchivoPdf('sin-cargo', periodo)).toBe('gambeteando-sin-cargo-2026-12-01_2026-12-31.pdf');
+  });
+  it('el PDF del resultado se genera con y sin movimientos', () => {
+    const r: ResultadoResumen = {
+      ingresos: { canchas: 140000, buffet: 80000, total: 220000, porConcepto: { turnos: 0, cuotas: 0, abonos: 50000, eventos: 30000, academia: 40000, sponsors: 20000 } },
+      buffet: { ventas: 80000, accesorios: 60000, costoMercaderia: 50000, ganancia: 30000, unidadesSinCosto: 3, sinCargoValor: 4000, sinCargoCosto: 2000 },
+      gastos: { total: 125000, cantidad: 2 }, resultado: 45000,
+    };
+    expect(esPdf(pdfResultado(r, periodo))).toBe('%PDF-');
+    const cero: ResultadoResumen = { ingresos: { canchas: 0, buffet: 0, total: 0, porConcepto: { turnos: 0, cuotas: 0, abonos: 0, eventos: 0, academia: 0, sponsors: 0 } }, buffet: { ventas: 0, accesorios: 0, costoMercaderia: 0, ganancia: 0, unidadesSinCosto: 0, sinCargoValor: 0, sinCargoCosto: 0 }, gastos: { total: 0, cantidad: 0 }, resultado: 0 };
+    expect(esPdf(pdfResultado(cero, periodo))).toBe('%PDF-');
+  });
+  it('el PDF de gastos lista cada gasto, con dólares y su cotización', () => {
+    const g: GastosDelMes = {
+      gastos: [
+        { id: '1', fecha: '2026-12-08', concepto: 'Luz', moneda: 'ARS', monto: 25000, cotizacion: null, montoPesos: 25000 },
+        { id: '2', fecha: '2026-12-09', concepto: 'Redes', moneda: 'USD', monto: 100, cotizacion: 1000, montoPesos: 100000 },
+      ],
+      resumen: { total: 125000, pesos: 25000, dolares: 100, semanas: [{ desde: '2026-12-07', hasta: '2026-12-13', total: 125000 }] }, ultimaCotizacion: 1000,
+    };
+    expect(esPdf(pdfGastos(g, periodo))).toBe('%PDF-');
+    expect(esPdf(pdfGastos({ gastos: [], resumen: { total: 0, pesos: 0, dolares: 0, semanas: [] }, ultimaCotizacion: null }, periodo))).toBe('%PDF-');
+  });
+  it('el PDF del sin cargo se genera con y sin consumos', () => {
+    const r: SinCargoReporte = {
+      consumos: [{ id: 'c', creadoEn: '2026-12-08T15:00:00.000Z', mostrador: 'Principal', motivo: 'CORTESIA', destinatario: 'Juan', nota: null, valor: 4000, lineas: [{ productoId: 'p', nombre: 'Coca', cantidad: 2, precioUnit: 2000, costoUnit: 1000 }] }],
+      resumen: { unidades: 2, valor: 4000, costo: 2000, unidadesSinCosto: 0, porMotivo: [{ motivo: 'CORTESIA', unidades: 2, valor: 4000 }], porProducto: [{ productoId: 'p', nombre: 'Coca', unidades: 2, valor: 4000 }] },
+    };
+    expect(esPdf(pdfSinCargo(r, periodo))).toBe('%PDF-');
+    expect(esPdf(pdfSinCargo({ consumos: [], resumen: { unidades: 0, valor: 0, costo: 0, unidadesSinCosto: 0, porMotivo: [], porProducto: [] } }, periodo))).toBe('%PDF-');
   });
 });
