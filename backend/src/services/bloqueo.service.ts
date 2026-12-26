@@ -227,7 +227,8 @@ export const bloqueoService = {
       const adminOk = adminId ? !!(await adminUserRepo.findById(adminId)) : false;
       const c = await cobroRepo.create({
         bloqueoId: id, bloqueoFecha: new Date(input.fecha + 'T00:00:00.000Z'),
-        monto: input.monto, medio: input.medio, origen: 'EVENTO', registradoPorId: adminOk ? adminId : null,
+        // Una clase de academia cobrada por fecha (clase por clase) también es academia; las demás semanas son eventos.
+        monto: input.monto, medio: input.medio, origen: b.motivo === 'ENTRENAMIENTO' ? 'ACADEMIA' : 'EVENTO', registradoPorId: adminOk ? adminId : null,
       });
       const pagadoSemana = yaPagadoSemana + input.monto;
       return { cobro: { id: c.id, monto: Number(c.monto), medio: c.medio }, pagado: pagadoSemana, saldo: Math.max(0, Number(semana.monto) - pagadoSemana) };

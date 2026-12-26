@@ -310,11 +310,27 @@ export const turnoFijoService = {
     if (f.montoAbono == null && f.montoMensual == null) throw BusinessRule('Este turno fijo ya cobra por semana');
     // Las semanas que cubría el abono ya están pagas: se generan ahora como turnos en $0 (con el abono todavía
     // puesto), así después salen "sin monto" y no como deuda a precio de cancha.
+    // En un fijo mensual solo están pagos los meses cubiertos (pagado >= monto, o sin cargo): el resto no se
+    // genera en $0, y si un mes ya vencido quedó con saldo no se pasa, para no perder esa deuda en silencio.
+    let cubierto: ((mes: string) => boolean) | null = null;
+    if (f.montoMensual != null && f.vigenciaDesde && f.vigenciaHasta) {
+      const [propios, pagados] = await Promise.all([montosDeMesesFijo(id), cobroRepo.sumByTurnoFijoPorMes(id)]);
+      const valor = Number(f.montoMensual);
+      const saldoDe = (mes: string) => Math.max(0, (propios.get(mes) ?? valor) - (pagados.get(mes) ?? 0));
+      const hoyMes = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+      const debe: string[] = [];
+      for (let m = f.vigenciaDesde.toISOString().slice(0, 7); m <= f.vigenciaHasta.toISOString().slice(0, 7) && m < hoyMes; m = sumarMeses(m, 1)) {
+        if (saldoDe(m) > 0) debe.push(m);
+      }
+      if (debe.length > 0) throw BusinessRule(`Hay meses vencidos con saldo sin cobrar (${debe.join(', ')}): cobralos o poné su monto en $0 antes de pasarlo a cobro por semana`);
+      cubierto = (mes) => saldoDe(mes) === 0;
+    }
     if (f.vigenciaDesde && f.vigenciaHasta) {
       const tz = getEnv().TZ_NEGOCIO;
       const hasta = f.vigenciaHasta.toISOString().slice(0, 10);
       for (let d = f.vigenciaDesde.toISOString().slice(0, 10); d <= hasta; d = sumarDias(d, 1)) {
         if (dayOfWeekInTz(d, tz) !== f.diaSemana) continue;
+        if (cubierto && !cubierto(d.slice(0, 7))) continue;
         try { await this.materializar(id, d, { porStaff: true }); }
         catch (e) { if (!(e instanceof AppError)) throw e; } // liberada, ocupada, etc.: esa semana queda como está
       }

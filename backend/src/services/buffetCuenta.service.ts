@@ -223,6 +223,8 @@ export const buffetCuentaService = {
     const total = actual.lineas.reduce((a, l) => a + Number(l.precioUnit) * l.cantidad, 0);
     const { montoPagado, vuelto } = calcularPago(input.medioPago, input.montoPagado, total);
 
+    // El costo es el de hoy de cada producto (la cuenta no lo guarda al sumar el consumo).
+    const costos = new Map((await prisma.productoBuffet.findMany({ where: { id: { in: actual.lineas.map((l) => l.productoId) } }, select: { id: true, costo: true } })).map((p) => [p.id, p.costo]));
     await prisma.$transaction(async (tx) => {
       // Se reclama pasando de ABIERTA a RENDIDA: si dos pedidos llegan juntos, el segundo espera la
       // fila, ve count 0 y no crea otro ticket (abajo se relee el resultado del ganador).
@@ -235,7 +237,7 @@ export const buffetCuentaService = {
         data: { uid: `cuenta-${input.cuentaId}`, cajaId: caja.id, total, medioPago: input.medioPago, montoPagado, vuelto },
       });
       for (const l of actual.lineas) {
-        await tx.ventaBuffet.create({ data: { ticketId: ticket.id, productoId: l.productoId, precioUnit: l.precioUnit, cantidad: l.cantidad } });
+        await tx.ventaBuffet.create({ data: { ticketId: ticket.id, productoId: l.productoId, precioUnit: l.precioUnit, costoUnit: costos.get(l.productoId) ?? null, cantidad: l.cantidad } });
       }
       await tx.cuentaBuffet.update({ where: { id: input.cuentaId }, data: { ticketId: ticket.id } });
     });

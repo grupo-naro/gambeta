@@ -5,6 +5,7 @@ import { signAdminToken } from '../../src/services/auth.service.js';
 import { buffetCajaService } from '../../src/services/buffetCaja.service.js';
 import { buffetEntregaService } from '../../src/services/buffetEntrega.service.js';
 import { buffetCuentaService } from '../../src/services/buffetCuenta.service.js';
+import { buffetSinCargoService } from '../../src/services/buffetSinCargo.service.js';
 import { buffetSecundarioService } from '../../src/services/buffetSecundario.service.js';
 
 let app: any;
@@ -48,6 +49,17 @@ describe('resumen diario del secundario', () => {
     const [hoy] = await buffetSecundarioService.resumenDiario({ dias: 7, desde: DESDE });
     expect(linea(hoy)).toMatchObject({ arranco: 0, entregado: 30, devuelto: 0, vendido: 20, quedo: 10 });
     expect(hoy.totales).toMatchObject({ entregado: 30, vendido: 20, quedo: 10 });
+  });
+
+  it('lo entregado sin cargo también baja el stock del puesto: cuenta como salida del día', async () => {
+    await entregar(30);
+    await buffetCajaService.abrir(SEC);
+    await vender(20, 'u1');
+    await buffetSinCargoService.registrar({ mostradorId: SEC, uid: 'sc1', motivo: 'CORTESIA', items: [{ productoId, cantidad: 4 }] });
+    await buffetCajaService.cerrar(SEC);
+
+    const [hoy] = await buffetSecundarioService.resumenDiario({ dias: 7, desde: DESDE });
+    expect(linea(hoy)).toMatchObject({ arranco: 0, entregado: 30, vendido: 24, quedo: 6 });
   });
 
   it('lo que sobra de un día es con lo que arranca el siguiente', async () => {

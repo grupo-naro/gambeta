@@ -62,7 +62,7 @@ export const buffetSecundarioService = {
     // El tercero no tiene cupo ni entregas: "lo que le queda" es el stock de sus propios productos.
     const propio = (await prisma.mostrador.findUnique({ where: { id: puesto }, select: { tipo: true } }))?.tipo === 'TERCERO';
 
-    const [entregas, ventas, cuentas, actual] = await Promise.all([
+    const [entregas, ventas, sinCargo, cuentas, actual] = await Promise.all([
       propio ? Promise.resolve([] as { productoId: string; cantidad: number; entrega: { creadaEn: Date } }[]) : prisma.entregaMostradorLinea.findMany({
         where: { entrega: { mostradorId: puesto, creadaEn: { gte: ini, lt: fin } } },
         include: { entrega: { select: { creadaEn: true } } },
@@ -70,6 +70,11 @@ export const buffetSecundarioService = {
       prisma.ventaBuffet.findMany({
         where: { creadoEn: { gte: ini, lt: fin }, ticket: { caja: { mostradorId: puesto } } },
         select: { productoId: true, cantidad: true, creadoEn: true },
+      }),
+      // Lo entregado sin cargo baja el stock igual que una venta: sin esto el "arrancó" de los días anteriores sale de menos.
+      prisma.consumoSinCargoLinea.findMany({
+        where: { consumo: { mostradorId: puesto, creadoEn: { gte: ini, lt: fin } } },
+        select: { productoId: true, cantidad: true, consumo: { select: { creadoEn: true } } },
       }),
       prisma.cuentaBuffet.findMany({
         where: {
@@ -99,6 +104,7 @@ export const buffetSecundarioService = {
       if (l.cantidad >= 0) m.entregado += l.cantidad; else m.devuelto += -l.cantidad;
     }
     for (const v of ventas) mov(ymdEn(v.creadoEn, tz), v.productoId).vendido += v.cantidad;
+    for (const l of sinCargo) mov(ymdEn(l.consumo.creadoEn, tz), l.productoId).vendido += l.cantidad;
     for (const c of cuentas) {
       const cuando = c.estado === 'IMPAGA' ? (c.cerradaEn ?? c.abiertaEn) : c.abiertaEn;
       for (const l of c.lineas) mov(ymdEn(cuando, tz), l.productoId).vendido += l.cantidad;

@@ -59,7 +59,7 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
   const ocupadoRef = useRef(ocupado);
   const cobrandoRef = useRef(cobrando);
   useEffect(() => { ocupadoRef.current = ocupado; }, [ocupado]);
-  useEffect(() => { cobrandoRef.current = cobrando; }, [cobrando]);
+  useEffect(() => { cobrandoRef.current = cobrando || sinCargo; }, [cobrando, sinCargo]);
 
   const total = items.reduce((a, it) => a + it.precio * it.cantidad, 0);
   const vuelto = calcularVuelto(Number(pagoTxt), total);
@@ -74,7 +74,7 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
   const totalAsignado = asignado.reduce((a, f) => a + f.cantidad, 0);
 
   useEffect(() => {
-    if (cobrando) return; // durante el cobro el foco va al input de pago
+    if (cobrando || sinCargo) return; // durante el cobro (o el sin cargo) el foco va a sus inputs
     const recuperar = () => {
       if (document.activeElement === search.current) return; // no pisar el buscador
       foco.current?.focus();
@@ -83,7 +83,7 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
     const id = setInterval(recuperar, 1000);
     document.addEventListener('click', recuperar);
     return () => { clearInterval(id); document.removeEventListener('click', recuperar); };
-  }, [cobrando]);
+  }, [cobrando, sinCargo]);
 
   // El aviso "Contar el cierre de X" depende de un evento que ocurre en OTRO dispositivo (el
   // secundario cerrando su caja): sin refrescar, el principal nunca se entera salvo que alguien
@@ -118,7 +118,7 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
   }
 
   async function onCodigo(codigo: string) {
-    if (ocupado || cobrando) return;
+    if (ocupado || cobrando || sinCargo) return;
     setOcupado(true);
     const r = await buscarPorCodigo(codigo);
     setOcupado(false);

@@ -102,7 +102,11 @@ buffetRoutes.post('/cuentas/:id/impaga', authMostrador, validate(cuentaIdSchema)
 });
 
 buffetRoutes.post('/caja/cerrar', authMostrador, async (req, res, next) => {
-  try { res.json(await buffetCajaService.cerrar((req as any).mostrador.id)); } catch (e) { next(e); }
+  try {
+    // Costos y ganancia son del administrador (GET /buffet/cajas): el mostrador no los recibe.
+    const { ganancia: _g, unidadesSinCosto: _u, sinCargoCosto: _c, ...cierre } = await buffetCajaService.cerrar((req as any).mostrador.id);
+    res.json(cierre);
+  } catch (e) { next(e); }
 });
 
 buffetRoutes.post('/entregas', authMostrador, validate(entregarSchema), async (req, res, next) => {

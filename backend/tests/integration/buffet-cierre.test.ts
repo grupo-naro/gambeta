@@ -42,6 +42,16 @@ describe('buffet: cerrar y cierres', () => {
     expect(cocaLinea.monto).toBe(3000);
   });
 
+  it('al cerrar, el mostrador no recibe costos ni ganancia (eso es solo del administrador)', async () => {
+    const { coca } = await sembrar();
+    await getPrisma().productoBuffet.update({ where: { id: coca.id }, data: { costo: 700 } });
+    await mostrador(supertest(app).post('/buffet/caja/abrir'));
+    await mostrador(supertest(app).post('/buffet/cobrar')).send({ uid: 't1', medioPago: 'EFECTIVO', montoPagado: 3000, items: [{ productoId: coca.id, cantidad: 2 }] });
+    const cierre = await mostrador(supertest(app).post('/buffet/caja/cerrar'));
+    for (const k of ['ganancia', 'unidadesSinCosto', 'sinCargoCosto']) expect(cierre.body).not.toHaveProperty(k);
+    expect(cierre.body.totalMonto).toBe(3000);
+  });
+
   it('cerrar sin caja abierta devuelve 409', async () => {
     const r = await mostrador(supertest(app).post('/buffet/caja/cerrar'));
     expect(r.status).toBe(409);

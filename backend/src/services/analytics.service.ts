@@ -280,7 +280,8 @@ export const analyticsService = {
 
     const [cobrosPeriodo, bloqueos, cobrosPorMes, montosPropios] = await Promise.all([
       prisma.cobro.findMany({
-        where: { bloqueoMes: { not: null }, creadoEn: { gte: desde, lt: hasta } },
+        // Origen ACADEMIA: los meses de un entrenamiento y también las clases cobradas clase por clase.
+        where: { OR: [{ bloqueoMes: { not: null } }, { origen: 'ACADEMIA' }], creadoEn: { gte: desde, lt: hasta } },
         select: { monto: true, medio: true, bloqueoId: true },
       }),
       prisma.bloqueo.findMany({

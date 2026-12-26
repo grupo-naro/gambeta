@@ -64,4 +64,14 @@ describe('clase de pádel que se cobra clase por clase', () => {
     expect(r).toMatchObject({ pagado: 8000, saldo: 0 });
     await expect(bloqueoService.meses(b.id, { desde: '2030-05', hasta: '2030-05' })).resolves.toBeTruthy();
   });
+
+  it('el pago de una clase por clase cuenta como academia: en la caja y en el dashboard', async () => {
+    const b = await bloqueoService.crear({ ...clase(), sectorAcademia: 'PADEL' } as any, adminId);
+    await bloqueoService.fijarMontoSemana(b.id, '2030-05-08', 8000);
+    await bloqueoService.registrarCobro(b.id, { monto: 8000, medio: 'EFECTIVO', fecha: '2030-05-08' }, adminId);
+    expect((await getPrisma().cobro.findFirstOrThrow({ where: { bloqueoId: b.id } })).origen).toBe('ACADEMIA');
+    const { analyticsService } = await import('../../src/services/analytics.service.js');
+    const r = await analyticsService.academia(new Date(Date.now() - 86400000), new Date(Date.now() + 86400000));
+    expect(r.total.cobrado).toBe(8000);
+  });
 });

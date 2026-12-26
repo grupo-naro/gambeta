@@ -192,7 +192,7 @@ describe('entrenamiento sin valor mensual', () => {
     const c = await bloqueoService.registrarCobro(e.id, { monto: 20000, medio: 'TRANSFERENCIA', fecha: '2030-05-07' }, adminId);
     expect(c.saldo).toBe(0);
     const cobro = await getPrisma().cobro.findFirstOrThrow({ where: { bloqueoId: e.id } });
-    expect(cobro.origen).toBe('EVENTO');
+    expect(cobro.origen).toBe('ACADEMIA');
   });
 
   it('con valor mensual sigue por mes: no tiene semanas y el cobro exige el mes', async () => {

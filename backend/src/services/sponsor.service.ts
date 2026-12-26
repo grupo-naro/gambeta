@@ -65,6 +65,21 @@ export const sponsorService = {
     // No se puede achicar el contrato y dejar afuera meses que ya tienen pagos.
     const pagos = [...(await cobradoPorMes(id)).entries()].filter(([, m]) => m > 0).map(([mes]) => mes);
     if (pagos.some((m) => m < desde || (hasta && m > hasta))) throw BusinessRule('Hay meses con pagos fuera de ese contrato: no se puede acortar hasta ahí');
+    // Cambiar el canon no toca el pasado: los meses anteriores al actual sin monto propio se congelan con el canon viejo,
+    // y los de ahora en adelante no pueden quedar por debajo de lo ya cobrado.
+    const cambiaCanon = c.montoMensual !== undefined && c.montoMensual !== Number(s.montoMensual);
+    if (cambiaCanon) {
+      const mesActual = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+      const [propios, cobrado] = await Promise.all([propiosDe(id), cobradoPorMes(id)]);
+      for (const [mes, pagado] of cobrado) {
+        if (mes >= mesActual && !propios.has(mes) && pagado > c.montoMensual!) throw BusinessRule(`El canon no puede ser menor a lo ya cobrado en ${mes} (${plata(pagado)})`);
+      }
+      const congelar: string[] = [];
+      for (let m = ym(s.desde) < sumarMeses(mesActual, -60) ? sumarMeses(mesActual, -60) : ym(s.desde); m < mesActual; m = sumarMeses(m, 1)) {
+        if (enContrato(s, m) && !propios.has(m)) congelar.push(m);
+      }
+      await prisma.sponsorMesMonto.createMany({ data: congelar.map((m) => ({ sponsorId: id, mes: mesDate(m), monto: s.montoMensual as never })), skipDuplicates: true });
+    }
     const u = await prisma.sponsor.update({
       where: { id },
       data: {

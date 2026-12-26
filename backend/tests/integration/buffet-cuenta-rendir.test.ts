@@ -60,6 +60,17 @@ describe('rendir una cuenta', () => {
     expect(caja!.totalEfectivo).toBe(7000);
   });
 
+  it('guarda el costo de los productos en lo vendido, para que el cierre calcule la ganancia', async () => {
+    await getPrisma().productoBuffet.update({ where: { id: cocaId }, data: { costo: 1200 } });
+    await buffetCajaService.abrir(PRINCIPAL);
+    const c = await cuentaCargada();
+    const r = await buffetCuentaService.rendir({ mostradorId: PRINCIPAL, cuentaId: c.id, medioPago: 'TRANSFERENCIA', montoPagado: 0 });
+    const lineas = await getPrisma().ventaBuffet.findMany({ where: { ticketId: r.ticketId } });
+    const costo = (id: string) => lineas.find((l) => l.productoId === id)!.costoUnit;
+    expect(Number(costo(cocaId))).toBe(1200);
+    expect(costo(panchoId)).toBeNull();
+  });
+
   it('transferencia cobra el total exacto', async () => {
     await buffetCajaService.abrir(PRINCIPAL);
     const c = await cuentaCargada();

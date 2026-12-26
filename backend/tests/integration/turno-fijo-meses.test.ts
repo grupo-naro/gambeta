@@ -130,6 +130,29 @@ describe('convivencia con los otros modos', () => {
   });
 });
 
+describe('pasar a cobro por semana', () => {
+  const reservasDe = (desde: string, hasta: string) => getPrisma().reserva.findMany({ where: { turnoFijoId: fijoId, fechaInicio: { gte: d(desde), lt: d(hasta) } } });
+  it('solo deja en $0 las semanas de los meses ya pagos; el resto queda a precio de cancha', async () => {
+    await turnoFijoMesesService.cobrar(fijoId, '2030-05', { monto: 80000, medio: 'EFECTIVO' }, adminId);
+    await turnoFijoService.pasarASemanal(fijoId);
+    const mayo = await reservasDe('2030-05-01', '2030-06-01');
+    expect(mayo.length).toBeGreaterThan(0);
+    for (const r of mayo) expect(Number(r.monto)).toBe(0);
+    expect(await reservasDe('2030-04-01', '2030-05-01')).toHaveLength(0);
+    expect(await reservasDe('2030-06-01', '2030-07-01')).toHaveLength(0);
+  });
+  it('no deja pasarlo si hay meses ya vencidos con saldo sin cobrar', async () => {
+    const hoyMes = new Date().toISOString().slice(0, 7);
+    const hace2 = new Date(Date.UTC(Number(hoyMes.slice(0, 4)), Number(hoyMes.slice(5)) - 3, 1)).toISOString().slice(0, 7);
+    const f = await getPrisma().turnoFijo.create({ data: {
+      canchaId, clienteNombre: 'Deudor', whatsapp: '+5491155552222', diaSemana: 4, horaInicio: '18:00', horaFin: '19:00',
+      vigenciaDesde: d(hace2 + '-01'), vigenciaHasta: d('2031-12-31'), montoMensual: 50000,
+    } });
+    await expect(turnoFijoService.pasarASemanal(f.id)).rejects.toThrow(/saldo/);
+    expect((await getPrisma().turnoFijo.findUniqueOrThrow({ where: { id: f.id } })).montoMensual).not.toBeNull();
+  });
+});
+
 describe('alta y edición', () => {
   const base = { canchaId: '', clienteNombre: 'Nuevo', whatsapp: '+5491155551111', diaSemana: 4, horaInicio: '20:00', horaFin: '21:00' };
   it('se crea con valor mensual y período', async () => {

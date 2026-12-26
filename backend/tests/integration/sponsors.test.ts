@@ -141,3 +141,24 @@ describe('sponsors: alertas de vencimiento', () => {
     expect(r.alertas.filter((a) => a.sponsorId === s.id).map((a) => a.mes)).toEqual(['2030-01', '2030-02']);
   });
 });
+
+describe('sponsors: cambiar el canon', () => {
+  const hoyMes = () => hoyEnTz('America/Argentina/Buenos_Aires').slice(0, 7);
+  it('los meses pasados conservan el canon con el que se cobraron', async () => {
+    const hace3 = sumarMeses(hoyMes(), -3);
+    const s = (await crear({ desde: hace3, diaVencimiento: 1 })).body;
+    await auth(supertest(app).post(`/sponsors/${s.id}/meses/${hace3}/cobros`)).send({ monto: 100000, medio: 'EFECTIVO' });
+    await auth(supertest(app).patch(`/sponsors/${s.id}`)).send({ montoMensual: 150000 });
+    const m = (await meses(s.id, hace3, sumarMeses(hoyMes(), 1))).body.meses;
+    expect(m[0]).toMatchObject({ mes: hace3, monto: 100000, saldo: 0 });
+    expect(m.find((x: any) => x.mes === hoyMes())).toMatchObject({ monto: 150000 });
+    const a = await auth(supertest(app).get('/sponsors/alertas'));
+    expect(a.body.alertas.find((x: any) => x.mes === hace3)).toBeUndefined();
+  });
+  it('no deja bajar el canon por debajo de lo ya cobrado en el mes actual o futuros', async () => {
+    const s = (await crear({ desde: hoyMes() })).body;
+    await auth(supertest(app).post(`/sponsors/${s.id}/meses/${hoyMes()}/cobros`)).send({ monto: 80000, medio: 'EFECTIVO' });
+    const r = await auth(supertest(app).patch(`/sponsors/${s.id}`)).send({ montoMensual: 50000 });
+    expect(r.status).toBe(422);
+  });
+});
