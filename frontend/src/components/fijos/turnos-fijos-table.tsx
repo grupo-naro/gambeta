@@ -17,6 +17,7 @@ import { mesesApiFijo } from '@/lib/meses-api';
 import { EditarTurnoFijoDialog } from './editar-turno-fijo-dialog';
 import { eliminarTurnoFijo, desactivarTurnoFijo, pasarFijoASemanal } from '@/lib/fijos-actions';
 import { hoyAR } from '@/lib/fecha';
+import { textoDeudaMensual } from '@/lib/fijo-cobro';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -41,6 +42,12 @@ function BadgeDebeAbono({ saldo }: { saldo: number }) {
       DEBE {money(saldo)}
     </span>
   );
+}
+
+function BadgeDebeMes({ d }: { d: TurnoFijo['deudaMensual'] }) {
+  const texto = textoDeudaMensual(d);
+  if (!texto) return null;
+  return <span className="ml-1 inline-block rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">{texto}</span>;
 }
 
 function BadgeAbonoVencido() {
@@ -109,7 +116,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
               <TableBody>
                 {fijos.map((t) => (
                   <TableRow key={t.id} onClick={() => setSeleccion(t)} className="cursor-pointer hover:bg-neutral-50">
-                    <TableCell className="font-medium">{t.clienteNombre}{abonoVencido(t) && <BadgeAbonoVencido />}{saldoAbono(t) != null && <BadgeDebeAbono saldo={saldoAbono(t)!} />}{t.nota && <span className="mt-0.5 block text-xs font-normal text-neutral-500">{t.nota}</span>}</TableCell>
+                    <TableCell className="font-medium">{t.clienteNombre}{abonoVencido(t) && <BadgeAbonoVencido />}{saldoAbono(t) != null && <BadgeDebeAbono saldo={saldoAbono(t)!} />}<BadgeDebeMes d={t.deudaMensual} />{t.nota && <span className="mt-0.5 block text-xs font-normal text-neutral-500">{t.nota}</span>}</TableCell>
                     <TableCell className="text-neutral-600">{t.cancha?.nombre ?? '—'}</TableCell>
                     <TableCell>{DIAS[t.diaSemana] ?? t.diaSemana}</TableCell>
                     <TableCell>{t.horaInicio}–{t.horaFin}</TableCell>
@@ -123,7 +130,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
           <div className="md:hidden space-y-3">
             {fijos.map((t) => (
               <button key={t.id} type="button" onClick={() => setSeleccion(t)} className="block w-full rounded-lg border bg-white p-3 text-left transition active:scale-[0.99]">
-                <span className="block text-sm font-medium">{t.clienteNombre}{abonoVencido(t) && <BadgeAbonoVencido />}{saldoAbono(t) != null && <BadgeDebeAbono saldo={saldoAbono(t)!} />}</span>
+                <span className="block text-sm font-medium">{t.clienteNombre}{abonoVencido(t) && <BadgeAbonoVencido />}{saldoAbono(t) != null && <BadgeDebeAbono saldo={saldoAbono(t)!} />}<BadgeDebeMes d={t.deudaMensual} /></span>
                 <span className="mt-2 block space-y-1 text-sm text-neutral-600">
                   <span className="block"><span className="text-xs text-neutral-500">Cancha</span> {t.cancha?.nombre ?? '—'}</span>
                   <span className="block"><span className="text-xs text-neutral-500">Día</span> {DIAS[t.diaSemana] ?? t.diaSemana}</span>
@@ -140,7 +147,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
         {seleccion && (
           <SheetContent>
             <SheetHeader>
-              <SheetTitle>{seleccion.clienteNombre}{abonoVencido(seleccion) && <BadgeAbonoVencido />}</SheetTitle>
+              <SheetTitle>{seleccion.clienteNombre}{abonoVencido(seleccion) && <BadgeAbonoVencido />}<BadgeDebeMes d={seleccion.deudaMensual} /></SheetTitle>
               <p className="text-sm text-neutral-600">{seleccion.cancha?.nombre ?? '—'} · {DIAS[seleccion.diaSemana] ?? seleccion.diaSemana} {seleccion.horaInicio}–{seleccion.horaFin}</p>
               {seleccion.nota && <p className="text-sm text-neutral-600">Nota: {seleccion.nota}</p>}
               {seleccion.montoMensual != null && (

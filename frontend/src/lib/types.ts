@@ -78,6 +78,8 @@ export interface TurnoFijo {
   nota?: string | null;
   /** Lo cobrado del abono hasta ahora (null si el fijo no tiene abono). Saldo = montoAbono - abonoPagado. */
   abonoPagado?: number | null;
+  /** Lo que debe un fijo con cobro por mes (meses sin pagar hasta el actual). null si está al día o no cobra por mes. */
+  deudaMensual?: { monto: number; meses: number } | null;
 }
 export type MotivoBloqueo = 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO';
 /** Reservas reales del período (confirmadas y completadas) y su desglose. */

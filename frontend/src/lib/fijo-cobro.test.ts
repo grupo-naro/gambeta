@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { errorPeriodoFijo, periodoParaEditar, periodoParaEnviar } from './fijo-cobro';
+import { errorPeriodoFijo, periodoParaEditar, periodoParaEnviar, textoDeudaMensual } from './fijo-cobro';
 
 describe('errorPeriodoFijo', () => {
   it('por mes (abono): el período es obligatorio y no puede estar invertido', () => {
@@ -33,5 +33,17 @@ describe('periodoParaEditar', () => {
   it('con las dos fechas las manda; con las dos vacías manda null para quitar el período', () => {
     expect(periodoParaEditar('2026-12-01', '2026-12-31')).toEqual({ vigenciaDesde: '2026-12-01', vigenciaHasta: '2026-12-31' });
     expect(periodoParaEditar('', '')).toEqual({ vigenciaDesde: null, vigenciaHasta: null });
+  });
+});
+
+describe('textoDeudaMensual', () => {
+  it('dice cuánto debe y cuántos meses', () => {
+    expect(textoDeudaMensual({ monto: 100000, meses: 2 })).toBe('DEBE $100.000 · 2 meses');
+    expect(textoDeudaMensual({ monto: 50000, meses: 1 })).toBe('DEBE $50.000 · 1 mes');
+  });
+  it('al día o sin cobro por mes no muestra nada', () => {
+    expect(textoDeudaMensual(null)).toBeNull();
+    expect(textoDeudaMensual(undefined)).toBeNull();
+    expect(textoDeudaMensual({ monto: 0, meses: 0 })).toBeNull();
   });
 });

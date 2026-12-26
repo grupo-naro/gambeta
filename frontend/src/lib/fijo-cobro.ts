@@ -25,3 +25,9 @@ export function periodoParaEnviar(desde: string, hasta: string): { vigenciaDesde
 export function periodoParaEditar(desde: string, hasta: string): { vigenciaDesde: string | null; vigenciaHasta: string | null } {
   return desde && hasta ? { vigenciaDesde: desde, vigenciaHasta: hasta } : { vigenciaDesde: null, vigenciaHasta: null };
 }
+
+/** "DEBE $100.000 · 2 meses" para la etiqueta de un fijo con cobro por mes; null si está al día. */
+export function textoDeudaMensual(d: { monto: number; meses: number } | null | undefined): string | null {
+  if (!d || d.meses <= 0 || d.monto <= 0) return null;
+  return `DEBE $${d.monto.toLocaleString('es-AR')} · ${d.meses} ${d.meses === 1 ? 'mes' : 'meses'}`;
+}

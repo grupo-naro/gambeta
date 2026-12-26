@@ -153,6 +153,34 @@ describe('pasar a cobro por semana', () => {
   });
 });
 
+describe('deuda en la lista de fijos', () => {
+  const mesAtras = (n: number) => { const h = new Date(); return new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() - n, 1)).toISOString().slice(0, 7); };
+  const nuevoFijo = (extra: Record<string, unknown> = {}) => getPrisma().turnoFijo.create({ data: {
+    canchaId, clienteNombre: 'Moroso', whatsapp: '+5491155553333', diaSemana: 4, horaInicio: '18:00', horaFin: '19:00',
+    vigenciaDesde: d(mesAtras(2) + '-01'), vigenciaHasta: d('2035-12-31'), montoMensual: 50000, ...extra,
+  } });
+  const deudaDe = async (id: string) => (await turnoFijoService.list()).find((f: any) => f.id === id)!.deudaMensual;
+
+  it('suma lo que falta de cada mes hasta el mes actual, sin contar los futuros', async () => {
+    const f = await nuevoFijo();
+    expect(await deudaDe(f.id)).toEqual({ monto: 150000, meses: 3 });
+  });
+  it('descuenta lo pagado, respeta los montos propios y no cuenta los meses sin cargo', async () => {
+    const f = await nuevoFijo();
+    await turnoFijoMesesService.cobrar(f.id, mesAtras(2), { monto: 50000, medio: 'EFECTIVO' }, adminId);
+    await turnoFijoMesesService.cobrar(f.id, mesAtras(1), { monto: 20000, medio: 'EFECTIVO' }, adminId);
+    await getPrisma().turnoFijoMesMonto.create({ data: { turnoFijoId: f.id, mes: d(mesAtras(0) + '-01'), monto: 0 } });
+    expect(await deudaDe(f.id)).toEqual({ monto: 30000, meses: 1 });
+  });
+  it('al día es null, y un fijo que no cobra por mes no tiene deuda mensual', async () => {
+    const f = await nuevoFijo({ vigenciaDesde: d(mesAtras(0) + '-01') });
+    await turnoFijoMesesService.cobrar(f.id, mesAtras(0), { monto: 50000, medio: 'EFECTIVO' }, adminId);
+    expect(await deudaDe(f.id)).toBeNull();
+    const semanal = await nuevoFijo({ montoMensual: null, vigenciaDesde: null, vigenciaHasta: null });
+    expect(await deudaDe(semanal.id)).toBeNull();
+  });
+});
+
 describe('alta y edición', () => {
   const base = { canchaId: '', clienteNombre: 'Nuevo', whatsapp: '+5491155551111', diaSemana: 4, horaInicio: '20:00', horaFin: '21:00' };
   it('se crea con valor mensual y período', async () => {

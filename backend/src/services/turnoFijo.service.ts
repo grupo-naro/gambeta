@@ -53,6 +53,29 @@ export const turnoFijoService = {
       orderBy: [{ diaSemana: 'asc' }, { horaInicio: 'asc' }],
     });
     const cobrado = await cobroRepo.sumByTurnoFijos(fijos.filter((f) => f.montoAbono != null).map((f) => f.id));
+    // Fijos con cobro por mes: lo que se debe de los meses del período hasta el mes actual (el en curso cuenta, uno futuro no).
+    const mensuales = fijos.filter((f) => f.montoMensual != null && f.vigenciaDesde && f.vigenciaHasta);
+    const deudaDe = new Map<string, { monto: number; meses: number }>();
+    if (mensuales.length > 0) {
+      const ids = mensuales.map((f) => f.id);
+      const [pagos, propios] = await Promise.all([
+        prisma.cobro.groupBy({ by: ['turnoFijoId', 'turnoFijoMes'], where: { turnoFijoId: { in: ids }, turnoFijoMes: { not: null } }, _sum: { monto: true } }),
+        prisma.turnoFijoMesMonto.findMany({ where: { turnoFijoId: { in: ids } } }),
+      ]);
+      const pagado = new Map(pagos.map((p) => [p.turnoFijoId + '|' + (p.turnoFijoMes as Date).toISOString().slice(0, 7), Number(p._sum.monto ?? 0)]));
+      const propio = new Map(propios.map((p) => [p.turnoFijoId + '|' + p.mes.toISOString().slice(0, 7), Number(p.monto)]));
+      const hoyMes = hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7);
+      for (const f of mensuales) {
+        const fin = f.vigenciaHasta!.toISOString().slice(0, 7) < hoyMes ? f.vigenciaHasta!.toISOString().slice(0, 7) : hoyMes;
+        let monto = 0; let meses = 0;
+        // Tope de 60 meses por si alguien carga un inicio muy viejo.
+        for (let m = f.vigenciaDesde!.toISOString().slice(0, 7), i = 0; m <= fin && i < 60; m = sumarMeses(m, 1), i++) {
+          const falta = Math.max(0, (propio.get(f.id + '|' + m) ?? Number(f.montoMensual)) - (pagado.get(f.id + '|' + m) ?? 0));
+          if (falta > 0) { monto += falta; meses += 1; }
+        }
+        if (meses > 0) deudaDe.set(f.id, { monto, meses });
+      }
+    }
     // El panel compara estas fechas como string YYYY-MM-DD contra el día que está mirando; no le
     // sirve un ISO completo ni un Date.
     return fijos.map((f) => ({
@@ -63,6 +86,8 @@ export const turnoFijoService = {
       montoMensual: f.montoMensual == null ? null : Number(f.montoMensual),
       // Lo cobrado del abono hasta ahora. null si el fijo no tiene abono, para no mostrar "$0 de nada".
       abonoPagado: f.montoAbono == null ? null : (cobrado.get(f.id) ?? 0),
+      // Lo que debe un fijo con cobro por mes (null si está al día o no cobra por mes).
+      deudaMensual: deudaDe.get(f.id) ?? null,
     }));
   },
   /** Cobros del abono de un fijo, con total, pagado y saldo (misma forma que los de una reserva). */
