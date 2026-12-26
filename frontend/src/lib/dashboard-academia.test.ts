@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { diaYHora, textoMeses } from './dashboard-academia';
+import { diaYHora, textoMeses, textoClases, textoDeuda, nombreSector } from './dashboard-academia';
 
 describe('diaYHora', () => {
   it('escribe el día y el horario', () => {
@@ -15,5 +15,25 @@ describe('textoMeses', () => {
   it('singular y plural', () => {
     expect(textoMeses(1)).toBe('1 mes');
     expect(textoMeses(3)).toBe('3 meses');
+  });
+});
+
+describe('textoClases', () => {
+  it('singular y plural', () => {
+    expect(textoClases(1)).toBe('1 clase');
+    expect(textoClases(4)).toBe('4 clases');
+  });
+});
+describe('textoDeuda', () => {
+  it('un mensual debe meses y uno clase por clase debe clases', () => {
+    expect(textoDeuda({ porClase: false, mesesConDeuda: 2, clasesConDeuda: 0 })).toBe('2 meses');
+    expect(textoDeuda({ porClase: true, mesesConDeuda: 0, clasesConDeuda: 1 })).toBe('1 clase');
+  });
+});
+describe('nombreSector', () => {
+  it('nombra los sectores y las clases sin sector', () => {
+    expect(nombreSector('PADEL')).toBe('Pádel');
+    expect(nombreSector('FUTBOL_FEMENINO')).toBe('Fútbol femenino');
+    expect(nombreSector(null)).toBe('Sin sector');
   });
 });

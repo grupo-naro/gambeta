@@ -76,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   }
 
   if (vista === 'academia') {
-    const academia = await safe(apiFetch<AcademiaResumen>(`/analytics/academia?${qs}`), { total: { cobrado: 0, porMedio: { EFECTIVO: 0, TRANSFERENCIA: 0 }, debe: 0, entrenamientos: 0 }, entrenamientos: [] });
+    const academia = await safe(apiFetch<AcademiaResumen>(`/analytics/academia?${qs}`), { total: { cobrado: 0, porMedio: { EFECTIVO: 0, TRANSFERENCIA: 0 }, debe: 0, entrenamientos: 0, porSector: [] }, entrenamientos: [] });
     return (
       <div className="space-y-6">
         {encabezado(<DescargarPdf vista="academia" datos={academia} periodo={periodoPdf} />)}

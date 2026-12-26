@@ -55,14 +55,15 @@ describe('generación del PDF', () => {
   });
   it('el PDF de la academia es un PDF válido, con y sin entrenamientos', () => {
     const academia: AcademiaResumen = {
-      total: { cobrado: 150000, porMedio: { EFECTIVO: 50000, TRANSFERENCIA: 100000 }, debe: 80000, entrenamientos: 2 },
+      total: { cobrado: 150000, porMedio: { EFECTIVO: 50000, TRANSFERENCIA: 100000 }, debe: 80000, entrenamientos: 3, porSector: [{ sector: 'PADEL', cobrado: 50000, debe: 80000, entrenamientos: 2 }, { sector: null, cobrado: 100000, debe: 0, entrenamientos: 1 }] },
       entrenamientos: [
-        { id: 'a', nombre: 'Escuelita', cancha: 'Fútbol 1', diaSemana: 2, horaInicio: '17:00', horaFin: '18:00', valor: 50000, cobrado: 100000, debe: 0, mesesConDeuda: 0 },
-        { id: 'b', nombre: 'Clases de pádel', cancha: 'Pádel 1', diaSemana: 3, horaInicio: '19:00', horaFin: '20:00', valor: 30000, cobrado: 50000, debe: 80000, mesesConDeuda: 2 },
+        { id: 'a', nombre: 'Escuelita', cancha: 'Fútbol 1', diaSemana: 2, horaInicio: '17:00', horaFin: '18:00', valor: 50000, sector: null, porClase: false, cobrado: 100000, debe: 0, mesesConDeuda: 0, clasesConDeuda: 0 },
+        { id: 'b', nombre: 'Clases de pádel', cancha: 'Pádel 1', diaSemana: 3, horaInicio: '19:00', horaFin: '20:00', valor: 30000, sector: 'PADEL', porClase: false, cobrado: 50000, debe: 80000, mesesConDeuda: 2, clasesConDeuda: 0 },
+        { id: 'c', nombre: 'Pádel Juan', cancha: 'Pádel 1', diaSemana: 5, horaInicio: '21:00', horaFin: '22:00', valor: null, sector: 'PADEL', porClase: true, cobrado: 8000, debe: 8000, mesesConDeuda: 0, clasesConDeuda: 1 },
       ],
     };
     expect(esPdf(pdfAcademia(academia, periodo))).toBe('%PDF-');
-    expect(esPdf(pdfAcademia({ total: { ...academia.total, cobrado: 0, debe: 0, entrenamientos: 0 }, entrenamientos: [] }, periodo))).toBe('%PDF-');
+    expect(esPdf(pdfAcademia({ total: { ...academia.total, cobrado: 0, debe: 0, entrenamientos: 0, porSector: [] }, entrenamientos: [] }, periodo))).toBe('%PDF-');
     expect(nombreArchivoPdf('academia', periodo)).toBe('gambeteando-academia-2026-11-02_2026-11-08.pdf');
   });
   it('el PDF de canchas es un PDF válido', () => {

@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { nombreSector } from '@/lib/dashboard-academia';
 import type { AcademiaResumen } from '@/lib/types';
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
@@ -25,9 +26,26 @@ export function AcademiaResumenCard({ total }: { total: AcademiaResumen['total']
           <div>
             <div className="text-sm text-neutral-600">Entrenamientos</div>
             <div className="text-3xl font-semibold tabular-nums text-neutral-900">{total.entrenamientos}</div>
-            <div className="text-xs text-neutral-500">Con valor mensual</div>
+            <div className="text-xs text-neutral-500">Por mes y clase por clase</div>
           </div>
         </div>
+        {total.porSector.length > 0 && (
+          <div className="overflow-x-auto">
+            <div className="mb-1 text-sm text-neutral-600">Por sector</div>
+            <table className="w-full min-w-[420px] text-sm">
+              <thead><tr className="border-b text-left font-medium"><th className="px-2 py-1.5">Sector</th><th className="px-2 py-1.5 text-right">Cobrado</th><th className="px-2 py-1.5 text-right">Debe</th></tr></thead>
+              <tbody>
+                {total.porSector.map((s) => (
+                  <tr key={s.sector ?? 'sin'} className="border-b last:border-0">
+                    <td className="px-2 py-1.5">{nombreSector(s.sector)} <span className="text-xs text-neutral-500">({s.entrenamientos})</span></td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{money(s.cobrado)}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{s.debe > 0 ? <span className="font-semibold text-amber-700">{money(s.debe)}</span> : <span className="text-emerald-700">Al día</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

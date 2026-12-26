@@ -135,11 +135,14 @@ export interface BuffetMostradorResumen {
 /** Un entrenamiento de la academia con su valor mensual, lo cobrado en el período y lo que se debe. */
 export interface AcademiaEntrenamiento {
   id: string; nombre: string; cancha: string; diaSemana: number | null; horaInicio: string; horaFin: string;
-  valor: number; cobrado: number; debe: number; mesesConDeuda: number;
+  /** null cuando se cobra clase por clase (no tiene valor mensual). */
+  valor: number | null; sector: 'FUTBOL_FEMENINO' | 'FUTBOL_MASCULINO' | 'PADEL' | null; porClase: boolean;
+  cobrado: number; debe: number; mesesConDeuda: number; clasesConDeuda: number;
 }
+export interface AcademiaPorSector { sector: AcademiaEntrenamiento['sector']; cobrado: number; debe: number; entrenamientos: number }
 /** La academia en el período (GET /analytics/academia). */
 export interface AcademiaResumen {
-  total: { cobrado: number; porMedio: { EFECTIVO: number; TRANSFERENCIA: number }; debe: number; entrenamientos: number };
+  total: { cobrado: number; porMedio: { EFECTIVO: number; TRANSFERENCIA: number }; debe: number; entrenamientos: number; porSector: AcademiaPorSector[] };
   entrenamientos: AcademiaEntrenamiento[];
 }
 /** Un día del buffet: todo junto, por medio de pago, por mostrador y por producto. */

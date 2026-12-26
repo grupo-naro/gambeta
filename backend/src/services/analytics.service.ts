@@ -348,8 +348,9 @@ export const analyticsService = {
         where: { OR: [{ bloqueoMes: { not: null } }, { origen: 'ACADEMIA' }], creadoEn: { gte: desde, lt: hasta } },
         select: { monto: true, medio: true, bloqueoId: true },
       }),
+      // Los de valor mensual y los que se cobran clase por clase (sin valor, pero con sector).
       prisma.bloqueo.findMany({
-        where: { motivo: 'ENTRENAMIENTO', recurrente: true, valor: { not: null } },
+        where: { motivo: 'ENTRENAMIENTO', recurrente: true, OR: [{ valor: { not: null } }, { sectorAcademia: { not: null } }] },
         include: { cancha: { select: { nombre: true } } },
         orderBy: { creadoEn: 'asc' },
       }),
@@ -358,6 +359,17 @@ export const analyticsService = {
       prisma.bloqueoMesMonto.findMany(),
     ]);
 
+    // Clase por clase: lo que se debe son las clases ya dadas (hasta hoy) con monto puesto y sin pagar por completo.
+    const hoyYmd = dia.format(new Date());
+    const idsPorClase = bloqueos.filter((b) => b.valor == null).map((b) => b.id);
+    const [semanas, cobrosPorFecha] = idsPorClase.length === 0 ? [[], []] : await Promise.all([
+      prisma.bloqueoSemana.findMany({ where: { bloqueoId: { in: idsPorClase }, fecha: { lte: new Date(hoyYmd + 'T00:00:00.000Z') } } }),
+      prisma.cobro.groupBy({ by: ['bloqueoId', 'bloqueoFecha'], where: { bloqueoId: { in: idsPorClase }, bloqueoFecha: { not: null } }, _sum: { monto: true } }),
+    ]);
+    const pagadoFecha = new Map(cobrosPorFecha.map((c) => [c.bloqueoId + '|' + (c.bloqueoFecha as Date).toISOString().slice(0, 10), Number(c._sum.monto ?? 0)]));
+
+    const sectorDe = new Map(bloqueos.map((b) => [b.id, b.sectorAcademia ?? null]));
+    const cobradoPorSector = new Map<string | null, number>();
     const porMedio = { EFECTIVO: 0, TRANSFERENCIA: 0 };
     const cobradoPorBloqueo = new Map<string, number>();
     let cobrado = 0;
@@ -365,6 +377,8 @@ export const analyticsService = {
       const m = Number(c.monto);
       cobrado += m; porMedio[c.medio] += m;
       if (c.bloqueoId) cobradoPorBloqueo.set(c.bloqueoId, (cobradoPorBloqueo.get(c.bloqueoId) ?? 0) + m);
+      const sector = (c.bloqueoId ? sectorDe.get(c.bloqueoId) : null) ?? null;
+      cobradoPorSector.set(sector, (cobradoPorSector.get(sector) ?? 0) + m);
     }
 
     // Lo pagado de cada mes de cada entrenamiento: 'bloqueoId|YYYY-MM' → monto.
@@ -373,25 +387,44 @@ export const analyticsService = {
 
     const propios = new Map(montosPropios.map((f) => [f.bloqueoId + '|' + f.mes.toISOString().slice(0, 7), Number(f.monto)]));
     let debeTotal = 0;
+    const debePorSector = new Map<string | null, number>();
+    const cuentaPorSector = new Map<string | null, number>();
     const entrenamientos = bloqueos.map((b) => {
-      const valor = Number(b.valor);
-      const inicio = b.vigenciaDesde ? b.vigenciaDesde.toISOString().slice(0, 7) : mesDe(dia.format(b.creadoEn));
-      const fin = b.vigenciaHasta && b.vigenciaHasta.toISOString().slice(0, 7) < mesActual ? b.vigenciaHasta.toISOString().slice(0, 7) : mesActual;
-      let debe = 0; let mesesConDeuda = 0;
-      // Tope de 60 meses para no recorrer una vida si alguien carga un inicio muy viejo.
-      for (let m = inicio, i = 0; m <= fin && i < 60; m = sumarMesesYm(m, 1), i++) {
-        const falta = Math.max(0, (propios.get(b.id + '|' + m) ?? valor) - (pagado.get(b.id + '|' + m) ?? 0));
-        if (falta > 0) { debe += falta; mesesConDeuda += 1; }
+      const sector = b.sectorAcademia ?? null;
+      const porClase = b.valor == null;
+      let debe = 0; let mesesConDeuda = 0; let clasesConDeuda = 0;
+      if (porClase) {
+        for (const sm of semanas) {
+          if (sm.bloqueoId !== b.id) continue;
+          const falta = Math.max(0, Number(sm.monto) - (pagadoFecha.get(b.id + '|' + sm.fecha.toISOString().slice(0, 10)) ?? 0));
+          if (falta > 0) { debe += falta; clasesConDeuda += 1; }
+        }
+      } else {
+        const valor = Number(b.valor);
+        const inicio = b.vigenciaDesde ? b.vigenciaDesde.toISOString().slice(0, 7) : mesDe(dia.format(b.creadoEn));
+        const fin = b.vigenciaHasta && b.vigenciaHasta.toISOString().slice(0, 7) < mesActual ? b.vigenciaHasta.toISOString().slice(0, 7) : mesActual;
+        // Tope de 60 meses para no recorrer una vida si alguien carga un inicio muy viejo.
+        for (let m = inicio, i = 0; m <= fin && i < 60; m = sumarMesesYm(m, 1), i++) {
+          const falta = Math.max(0, (propios.get(b.id + '|' + m) ?? valor) - (pagado.get(b.id + '|' + m) ?? 0));
+          if (falta > 0) { debe += falta; mesesConDeuda += 1; }
+        }
       }
       debeTotal += debe;
+      debePorSector.set(sector, (debePorSector.get(sector) ?? 0) + debe);
+      cuentaPorSector.set(sector, (cuentaPorSector.get(sector) ?? 0) + 1);
       return {
         id: b.id, nombre: b.nota?.trim() || 'Entrenamiento', cancha: b.cancha.nombre,
-        diaSemana: b.diaSemana, horaInicio: b.horaInicio, horaFin: b.horaFin, valor,
-        cobrado: cobradoPorBloqueo.get(b.id) ?? 0, debe, mesesConDeuda,
+        diaSemana: b.diaSemana, horaInicio: b.horaInicio, horaFin: b.horaFin, valor: porClase ? null : Number(b.valor),
+        sector, porClase, cobrado: cobradoPorBloqueo.get(b.id) ?? 0, debe, mesesConDeuda, clasesConDeuda,
       };
     });
 
-    return { total: { cobrado, porMedio, debe: debeTotal, entrenamientos: entrenamientos.length }, entrenamientos };
+    // Por sector (los tres de la academia y "sin sector"); solo los que tienen algo.
+    const porSector = ([ 'FUTBOL_FEMENINO', 'FUTBOL_MASCULINO', 'PADEL', null ] as (string | null)[])
+      .map((sector) => ({ sector, cobrado: cobradoPorSector.get(sector) ?? 0, debe: debePorSector.get(sector) ?? 0, entrenamientos: cuentaPorSector.get(sector) ?? 0 }))
+      .filter((x) => x.cobrado > 0 || x.debe > 0 || x.entrenamientos > 0);
+
+    return { total: { cobrado, porMedio, debe: debeTotal, entrenamientos: entrenamientos.length, porSector }, entrenamientos };
   },
 
   ingresosPorDia(desde: Date, hasta: Date) {
