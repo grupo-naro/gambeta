@@ -26,6 +26,10 @@ export interface CierreDTO {
   ganancia: number;
   /** Unidades vendidas sin costo cargado (no entran en `ganancia`). */
   unidadesSinCosto: number;
+  /** Lo entregado sin cargo en esta caja (cortesías, regalos, personal): unidades, a precio de lista y a costo. No suma a `totalMonto`. */
+  sinCargoUnidades: number;
+  sinCargoValor: number;
+  sinCargoCosto: number;
   porProducto: LineaCierre[];
   porArticulo: LineaCierreAlquiler[];
 }
@@ -93,6 +97,10 @@ async function detalleCierre(cajaId: string): Promise<CierreDTO | null> {
       mapa.set(l.productoId, cur);
     }
   }
+  const sinCargo = await prisma.consumoSinCargoLinea.findMany({ where: { consumo: { cajaId } } });
+  const sinCargoUnidades = sinCargo.reduce((a, l) => a + l.cantidad, 0);
+  const sinCargoValor = sinCargo.reduce((a, l) => a + Number(l.precioUnit) * l.cantidad, 0);
+  const sinCargoCosto = sinCargo.reduce((a, l) => a + (l.costoUnit == null ? 0 : Number(l.costoUnit) * l.cantidad), 0);
   const alquileres = await prisma.alquiler.findMany({
     where: { cajaId }, include: { articulo: { select: { nombre: true } } },
   });
@@ -113,6 +121,7 @@ async function detalleCierre(cajaId: string): Promise<CierreDTO | null> {
     id: caja.id, abiertaEn: caja.abiertaEn.toISOString(), cerradaEn: caja.cerradaEn.toISOString(),
     totalUnidades, totalMonto, totalEfectivo, totalTransferencia,
     totalAlquileres, totalAccesorios, ganancia: Math.round(ganancia * 100) / 100, unidadesSinCosto,
+    sinCargoUnidades, sinCargoValor: Math.round(sinCargoValor * 100) / 100, sinCargoCosto: Math.round(sinCargoCosto * 100) / 100,
     porProducto: [...mapa.values()].sort((a, b) => b.monto - a.monto),
     porArticulo: [...porArticulo.values()].sort((a, b) => b.monto - a.monto),
   };

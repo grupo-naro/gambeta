@@ -8,6 +8,7 @@ const PAGINAS = [
   { clave: 'tercero', href: '/buffet/tercero', label: 'Tercero' },
   { clave: 'entregas', href: '/buffet/entregas', label: 'Entregas' },
   { clave: 'cuentas', href: '/buffet/cuentas', label: 'Cuentas' },
+  { clave: 'sin-cargo', href: '/buffet/sin-cargo', label: 'Sin cargo' },
 ] as const;
 
 export type PaginaBuffet = (typeof PAGINAS)[number]['clave'];

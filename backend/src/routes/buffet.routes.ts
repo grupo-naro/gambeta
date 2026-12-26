@@ -5,6 +5,7 @@ import { requireRole } from '../middlewares/requireRole.js';
 import { validate } from '../middlewares/validate.js';
 import { loginLimiter } from '../middlewares/rateLimiters.js';
 import { buffetProductoService } from '../services/buffetProducto.service.js';
+import { buffetSinCargoService } from '../services/buffetSinCargo.service.js';
 import { buffetCajaService } from '../services/buffetCaja.service.js';
 import { buffetPinService } from '../services/buffetPin.service.js';
 import { buffetEntregaService } from '../services/buffetEntrega.service.js';
@@ -12,7 +13,7 @@ import { buffetConciliacionService } from '../services/buffetConciliacion.servic
 import { mostradorService } from '../services/mostrador.service.js';
 import { buffetCuentaService } from '../services/buffetCuenta.service.js';
 import { buffetSecundarioService } from '../services/buffetSecundario.service.js';
-import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema } from '../validators/buffet.schema.js';
+import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, sinCargoSchema, listarSinCargoSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema } from '../validators/buffet.schema.js';
 import { idParamSchema } from '../validators/reserva.schema.js';
 import { firmarTokenMostrador } from '../utils/mostradorToken.js';
 import { Forbidden, NotFound, Unauthorized } from '../utils/errors.js';
@@ -50,6 +51,14 @@ buffetRoutes.post('/cobrar', authMostrador, validate(cobrarSchema), async (req, 
     const mostradorId = (req as any).mostrador.id;
     res.json(await buffetCajaService.cobrar({ ...(req as any).valid.body, mostradorId }));
   } catch (e) { next(e); }
+});
+
+// Entregar sin cobrar (cortesía, regalo, consumo del personal): baja el stock y queda registrado, no suma a la caja.
+buffetRoutes.post('/sin-cargo', authMostrador, validate(sinCargoSchema), async (req, res, next) => {
+  try { res.status(201).json(await buffetSinCargoService.registrar({ ...(req as any).valid.body, mostradorId: (req as any).mostrador.id })); } catch (e) { next(e); }
+});
+buffetRoutes.get('/sin-cargo', authJwt, requireRole('ADMIN'), validate(listarSinCargoSchema), async (req, res, next) => {
+  try { const q = (req as any).valid.query; res.json(await buffetSinCargoService.listar(q.desde, q.hasta, q.motivo)); } catch (e) { next(e); }
 });
 
 // --- Cuentas por cancha (mostrador) ---

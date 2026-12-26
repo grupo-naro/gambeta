@@ -55,6 +55,7 @@ export default async function CierresBuffetPage({ searchParams }: { searchParams
               {c.porArticulo.length > 0 && ` · ${c.porArticulo.map((a) => `${a.nombre} ×${a.unidades}`).join(' · ')}`}
             </p>
           )}
+          {(c.sinCargoUnidades ?? 0) > 0 && <p className="text-sm text-neutral-600">Entregado sin cargo: {c.sinCargoUnidades} unidades ({money(c.sinCargoValor ?? 0)} a precio de venta, costaron {money(c.sinCargoCosto ?? 0)})</p>}
           {(c.totalAccesorios ?? 0) > 0 && <p className="text-sm text-neutral-600">Incluye {money(c.totalAccesorios!)} de accesorios</p>}
           {c.ganancia != null && (c.ganancia !== 0 || (c.unidadesSinCosto ?? 0) === 0) && (
             <p className="text-sm text-emerald-700">Ganancia {money(c.ganancia)}{(c.unidadesSinCosto ?? 0) > 0 && <span className="text-neutral-500"> (sin contar {c.unidadesSinCosto} unidades sin costo cargado)</span>}</p>

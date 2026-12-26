@@ -125,3 +125,23 @@ export const rendirCuentaSchema = z.object({
   params: idParam,
 });
 export const listarCuentasAdminSchema = z.object({ body: z.unknown(), query: z.object({ estado: estadoCuenta.optional() }), params: empty });
+
+const motivoSinCargo = z.enum(['CORTESIA', 'REGALO', 'PERSONAL', 'OTRO']);
+export const sinCargoSchema = z.object({
+  body: z.object({
+    uid: z.string().min(1),
+    motivo: motivoSinCargo,
+    destinatario: z.string().trim().max(120).optional(),
+    nota: z.string().trim().max(300).optional(),
+    items: z.array(z.object({ productoId: z.string().min(1), cantidad: z.coerce.number().int().positive() })).min(1),
+  }),
+  query: empty, params: empty,
+});
+export const listarSinCargoSchema = z.object({
+  body: z.unknown(),
+  query: z.object({
+    desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), hasta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    motivo: motivoSinCargo.optional(),
+  }),
+  params: empty,
+});

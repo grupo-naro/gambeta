@@ -492,6 +492,7 @@ model ProductoBuffet {
   stockMostradores StockMostrador[]
   entregas         EntregaMostradorLinea[]
   conteosCierre    ConteoCierreLinea[]
+  sinCargo         ConsumoSinCargoLinea[]
 
   /// Catálogo al que pertenece. null = el general (principal y secundario); si no, el id del
   /// mostrador dueño (hoy solo el tercero, que tiene sus propios productos, precios y stock).
@@ -524,6 +525,7 @@ model Mostrador {
   stock    StockMostrador[]
   entregas EntregaMostrador[]
   productos ProductoBuffet[]
+  sinCargo ConsumoSinCargo[]
 
   /// Un solo mostrador de cada tipo. El diseño es para tres puestos fijos (principal, secundario
   /// y tercero), no N: el secundario y el tercero funcionan igual, cada uno con su cupo y su caja.
@@ -547,6 +549,7 @@ model CajaBuffet {
   /// que ya están guardados.
   totalAlquileres  Decimal?            @db.Decimal(10, 2)
   alquileres       Alquiler[]
+  sinCargo         ConsumoSinCargo[]
   cuentas          CuentaBuffet[]
 
   @@index([mostradorId])
@@ -799,4 +802,45 @@ model Gasto {
   creadoEn        DateTime    @default(now())
 
   @@index([fecha])
+}
+
+/// Por qué se entregó algo sin cobrar.
+enum MotivoSinCargo {
+  CORTESIA
+  REGALO
+  PERSONAL
+  OTRO
+}
+
+/// Consumo sin cargo (cortesía, regalo, consumo del personal): descuenta stock pero no suma a la caja.
+/// Guarda quién lo registró (el mostrador), para quién, por qué, y el precio y costo de cada producto
+/// en ese momento, así se sabe cuánto "costó" regalarlo.
+model ConsumoSinCargo {
+  id           String                  @id @default(cuid())
+  uid          String                  @unique
+  cajaId       String
+  caja         CajaBuffet              @relation(fields: [cajaId], references: [id], onDelete: Restrict)
+  mostradorId  String
+  mostrador    Mostrador               @relation(fields: [mostradorId], references: [id], onDelete: Restrict)
+  motivo       MotivoSinCargo
+  destinatario String?
+  nota         String?
+  creadoEn     DateTime                @default(now())
+  lineas       ConsumoSinCargoLinea[]
+
+  @@index([creadoEn])
+  @@index([cajaId])
+}
+
+model ConsumoSinCargoLinea {
+  id         String          @id @default(cuid())
+  consumoId  String
+  consumo    ConsumoSinCargo @relation(fields: [consumoId], references: [id], onDelete: Cascade)
+  productoId String
+  producto   ProductoBuffet  @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  cantidad   Int
+  precioUnit Decimal         @db.Decimal(10, 2)
+  costoUnit  Decimal?        @db.Decimal(10, 2)
+
+  @@index([consumoId])
 }

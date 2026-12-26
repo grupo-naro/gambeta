@@ -55,6 +55,11 @@ export async function cobrar(input: { uid: string; medioPago: MedioPago; montoPa
   return conSesion(() => buffetFetch<CobroResultado>('/buffet/cobrar', { method: 'POST', body: JSON.stringify(input) }));
 }
 
+/** Entregar sin cobrar (cortesía, regalo, consumo del personal). No suma a la caja; baja el stock y queda registrado. */
+export async function entregarSinCargo(input: { uid: string; motivo: string; destinatario?: string; nota?: string; items: { productoId: string; cantidad: number }[] }): Promise<Resultado<{ id: string }>> {
+  return conSesion(() => buffetFetch<{ id: string }>('/buffet/sin-cargo', { method: 'POST', body: JSON.stringify(input) }));
+}
+
 export async function entregarStock(items: { productoId: string; cantidad: number }[], puestoId: string): Promise<Resultado<{ entregaId: string }>> {
   return conSesion(() => buffetFetch<{ entregaId: string }>('/buffet/entregas', {
     method: 'POST', body: JSON.stringify({ items, puestoId }),

@@ -224,6 +224,10 @@ export interface CierreBuffet {
   ganancia?: number;
   /** Unidades vendidas sin costo cargado (no entran en la ganancia). */
   unidadesSinCosto?: number;
+  /** Lo entregado sin cargo en esa caja (no suma al total): unidades, a precio de lista y a costo. */
+  sinCargoUnidades?: number;
+  sinCargoValor?: number;
+  sinCargoCosto?: number;
   porProducto: LineaCierreBuffet[];
   porArticulo: LineaCierreAlquiler[];
 }

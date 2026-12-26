@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { tieneCupo, type CajaBuffetEstado, type ProductoCobro, type MedioPago, type ConciliacionPendiente, type StockAsignado, type TipoMostrador } from '@/lib/types';
-import { abrirCaja, cerrarCaja, cobrar, buscarPorCodigo, salirDelMostrador } from '@/lib/buffet-actions';
+import { abrirCaja, cerrarCaja, cobrar, entregarSinCargo, buscarPorCodigo, salirDelMostrador } from '@/lib/buffet-actions';
+import { MOTIVOS_SIN_CARGO, type MotivoSinCargo } from '@/lib/sin-cargo';
 import { asignadoPorProducto, productosDelMostrador } from '@/lib/mostrador-stock';
 import { agruparPorInicial, filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
 import { BuscadorProductos } from './buscador-productos';
@@ -42,6 +43,12 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
   const [cobrando, setCobrando] = useState(false);
   const [medio, setMedio] = useState<MedioPago>('EFECTIVO');
   const [pagoTxt, setPagoTxt] = useState('');
+  // Entregar sin cobrar (cortesía, regalo, personal).
+  const [sinCargo, setSinCargo] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoSinCargo>('CORTESIA');
+  const [destinatario, setDestinatario] = useState('');
+  const [notaSC, setNotaSC] = useState('');
+  const uidSinCargo = useRef<string>('');
   const [query, setQuery] = useState('');
   const buffer = useRef('');
   const foco = useRef<HTMLInputElement>(null);
@@ -141,6 +148,19 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
     // abrió la pantalla, y la próxima venta del mismo producto puede pasarse del asignado.
     // Es seguro: `caja` vive en useState y no se pisa con la prop `inicial`, y el carrito ya
     // se vació arriba, así que no hay nada en pantalla que el refresh pueda arruinar.
+    router.refresh();
+  }
+
+  async function confirmarSinCargo() {
+    if (ocupado || items.length === 0) return;
+    setOcupado(true);
+    const r = await entregarSinCargo({
+      uid: uidSinCargo.current, motivo, destinatario: destinatario.trim() || undefined, nota: notaSC.trim() || undefined,
+      items: items.map((it) => ({ productoId: it.productoId, cantidad: it.cantidad })),
+    });
+    setOcupado(false);
+    if (!r.ok) { setError(r.error); return; }
+    setItems([]); setSinCargo(false); setDestinatario(''); setNotaSC(''); setMotivo('CORTESIA'); setError('');
     router.refresh();
   }
 
@@ -298,6 +318,10 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
           className="h-16 flex-1 rounded-2xl border-2 border-neutral-300 bg-white text-xl font-semibold active:scale-95 disabled:opacity-40">
           Vaciar
         </button>
+        <button type="button" disabled={ocupado || items.length === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => { uidSinCargo.current = crypto.randomUUID(); setError(''); setSinCargo(true); }}
+          className="h-16 flex-1 rounded-2xl border-2 border-violet-600 bg-white text-lg font-semibold text-violet-700 active:scale-95 disabled:opacity-40">
+          Sin cargo
+        </button>
         <button type="button" disabled={ocupado || items.length === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => { setPagoTxt(''); setMedio('EFECTIVO'); uidCobro.current = crypto.randomUUID(); setCobrando(true); }}
           className="h-16 flex-[2] rounded-2xl bg-emerald-600 text-2xl font-bold text-white active:scale-95 disabled:opacity-40">
           Cobrar {money(total)}
@@ -308,6 +332,31 @@ export function PantallaVenta({ inicial, productos, mostrador, pendientes, asign
           Cerrar caja
         </button>
       </footer>
+
+      {/* Entregar sin cargo */}
+      {sinCargo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setSinCargo(false)}>
+          <div className="w-full max-w-md rounded-3xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
+            <p className="text-center text-xl font-semibold">Entregar sin cargo</p>
+            <p className="text-center text-sm text-neutral-600">{items.map((it) => `${it.nombre} ×${it.cantidad}`).join(' · ')}</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {MOTIVOS_SIN_CARGO.map((m) => (
+                <button key={m.valor} type="button" onClick={() => setMotivo(m.valor)}
+                  className={`h-12 rounded-xl border-2 text-base font-semibold ${motivo === m.valor ? 'border-violet-600 bg-violet-50' : 'border-neutral-300'}`}>{m.etiqueta}</button>
+              ))}
+            </div>
+            <label className="mt-4 block text-sm text-neutral-600">¿Para quién? (opcional)</label>
+            <input value={destinatario} onChange={(e) => setDestinatario(e.target.value)} maxLength={120} placeholder="Nombre del cliente, equipo…" className="mt-1 w-full rounded-xl border-2 border-neutral-300 p-3 text-lg" />
+            <label className="mt-3 block text-sm text-neutral-600">Nota (opcional)</label>
+            <input value={notaSC} onChange={(e) => setNotaSC(e.target.value)} maxLength={300} placeholder="Ej: final del torneo" className="mt-1 w-full rounded-xl border-2 border-neutral-300 p-3 text-lg" />
+            {error && <p className="mt-3 text-center text-red-600">{error}</p>}
+            <div className="mt-5 flex gap-3">
+              <button type="button" onClick={() => { setSinCargo(false); setError(''); }} className="h-14 flex-1 rounded-xl border-2 border-neutral-300 text-lg font-semibold">Cancelar</button>
+              <button type="button" disabled={ocupado} onClick={() => void confirmarSinCargo()} className="h-14 flex-[2] rounded-xl bg-violet-600 text-xl font-bold text-white disabled:opacity-40">Entregar</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pantalla de cobro */}
       {cobrando && (
