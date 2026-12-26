@@ -15,6 +15,7 @@ import { adminUserRepo } from '../repositories/adminUser.repo.js';
 const plata = (n: number) => '$' + n.toLocaleString('es-AR');
 const ymdDe = (d: Date) => d.toISOString().slice(0, 10);
 
+type SectorAcademiaTipo = 'FUTBOL_FEMENINO' | 'FUTBOL_MASCULINO' | 'PADEL';
 type BloqueoMes = { vigenciaDesde: Date | null; vigenciaHasta: Date | null };
 
 /** El valor de un entrenamiento recurrente es mensual: hay que decir qué mes, y que sea del período. */
@@ -54,7 +55,7 @@ export const bloqueoService = {
       vigenciaHasta: b.vigenciaHasta ? b.vigenciaHasta.toISOString().slice(0, 10) : null,
     }));
   },
-  async crear(input: { canchaId: string; motivo: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO'; recurrente: boolean; diaSemana?: number; fecha?: string; horaInicio: string; horaFin: string; nota?: string; vigenciaDesde?: string; vigenciaHasta?: string; valor?: number; montoPagado?: number; medioPago?: 'EFECTIVO' | 'TRANSFERENCIA' }, adminId: string | null = null) {
+  async crear(input: { canchaId: string; motivo: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO'; recurrente: boolean; diaSemana?: number; fecha?: string; horaInicio: string; horaFin: string; nota?: string; vigenciaDesde?: string; vigenciaHasta?: string; valor?: number; montoPagado?: number; medioPago?: 'EFECTIVO' | 'TRANSFERENCIA'; sectorAcademia?: SectorAcademiaTipo }, adminId: string | null = null) {
     if (input.recurrente && input.valor != null && input.motivo !== 'ENTRENAMIENTO') throw BusinessRule('El valor en un bloqueo recurrente solo aplica a entrenamientos');
     const opts = input.recurrente
       ? { diaSemana: input.diaSemana, vigencia: { desde: input.vigenciaDesde, hasta: input.vigenciaHasta } }
@@ -78,6 +79,7 @@ export const bloqueoService = {
         vigenciaDesde: input.recurrente && input.vigenciaDesde ? new Date(input.vigenciaDesde + 'T00:00:00.000Z') : null,
         vigenciaHasta: input.recurrente && input.vigenciaHasta ? new Date(input.vigenciaHasta + 'T00:00:00.000Z') : null,
         valor: input.valor ?? null,
+        sectorAcademia: input.sectorAcademia ?? null,
       },
       });
       if (input.valor != null && input.montoPagado != null) {
@@ -93,9 +95,10 @@ export const bloqueoService = {
    * fecha, horas, período) se revalida el choque ignorando al propio bloqueo. El valor del evento
    * no puede quedar por debajo de lo ya cobrado, ni sacarse si hay cobros.
    */
-  async editar(id: string, c: { canchaId?: string; motivo?: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO'; diaSemana?: number; fecha?: string; horaInicio?: string; horaFin?: string; nota?: string; vigenciaDesde?: string | null; vigenciaHasta?: string | null; valor?: number | null }) {
+  async editar(id: string, c: { canchaId?: string; motivo?: 'TORNEO' | 'ENTRENAMIENTO' | 'MANTENIMIENTO' | 'CANCHA_ABIERTA' | 'OTRO'; diaSemana?: number; fecha?: string; horaInicio?: string; horaFin?: string; nota?: string; vigenciaDesde?: string | null; vigenciaHasta?: string | null; valor?: number | null; sectorAcademia?: SectorAcademiaTipo | null }) {
     const b = await prisma.bloqueo.findUnique({ where: { id } });
     if (!b) throw NotFound('Bloqueo', id);
+    if (c.sectorAcademia != null && !(b.recurrente && (c.motivo ?? b.motivo) === 'ENTRENAMIENTO')) throw BusinessRule('El sector solo aplica a entrenamientos recurrentes (la academia)');
     const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
     const nuevo = {
       canchaId: c.canchaId ?? b.canchaId,
@@ -179,6 +182,7 @@ export const bloqueoService = {
         vigenciaDesde: nuevo.vigenciaDesde ? new Date(nuevo.vigenciaDesde + 'T00:00:00.000Z') : null,
         vigenciaHasta: nuevo.vigenciaHasta ? new Date(nuevo.vigenciaHasta + 'T00:00:00.000Z') : null,
         valor,
+        sectorAcademia: motivoNuevo !== 'ENTRENAMIENTO' ? null : (c.sectorAcademia === undefined ? b.sectorAcademia : c.sectorAcademia),
       },
     });
     sheetsSync.marcarSemanaSucia();

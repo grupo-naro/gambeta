@@ -22,6 +22,8 @@ export const crearBloqueoSchema = z.object({
     valor: z.coerce.number().positive().max(99999999.99).optional(),
     montoPagado: z.coerce.number().positive().max(99999999.99).optional(),
     medioPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional(),
+    // Sector de la academia: solo en entrenamientos recurrentes.
+    sectorAcademia: z.enum(['FUTBOL_FEMENINO', 'FUTBOL_MASCULINO', 'PADEL']).optional(),
   })
     // `cierreMin` y no comparación de texto: "00:00" es el FIN del día (1440), así que un bloqueo
     // de 23:00 a medianoche es válido. Comparando strings, "23:00" < "00:00" daba falso.
@@ -30,6 +32,7 @@ export const crearBloqueoSchema = z.object({
     .refine((b) => b.recurrente || (b.vigenciaDesde == null && b.vigenciaHasta == null), { message: 'El período solo aplica a bloqueos recurrentes', path: ['vigenciaDesde'] })
     .refine((b) => !b.vigenciaDesde || !b.vigenciaHasta || b.vigenciaDesde <= b.vigenciaHasta, { message: 'El período está invertido', path: ['vigenciaHasta'] })
     .refine((b) => b.valor == null || !b.recurrente || b.motivo === 'ENTRENAMIENTO', { message: 'El valor en un bloqueo recurrente solo aplica a entrenamientos', path: ['valor'] })
+    .refine((b) => b.sectorAcademia == null || (b.recurrente && b.motivo === 'ENTRENAMIENTO'), { message: 'El sector solo aplica a entrenamientos recurrentes (la academia)', path: ['sectorAcademia'] })
     .refine((b) => !b.recurrente || b.montoPagado == null, { message: 'En un entrenamiento recurrente los pagos se cargan por clase, después de crearlo', path: ['montoPagado'] })
     .refine((b) => b.montoPagado == null || b.valor != null, { message: 'No se puede cobrar una seña sin valor del evento', path: ['montoPagado'] })
     .refine((b) => b.montoPagado == null || b.medioPago != null, { message: 'Indicá el medio de pago de la seña', path: ['medioPago'] })
@@ -51,6 +54,7 @@ export const editarBloqueoSchema = z.object({
     vigenciaDesde: fechaYmd.nullable().optional(),
     vigenciaHasta: fechaYmd.nullable().optional(),
     valor: z.number().positive().max(99999999.99).nullable().optional(),
+    sectorAcademia: z.enum(['FUTBOL_FEMENINO', 'FUTBOL_MASCULINO', 'PADEL']).nullable().optional(),
   }).refine((b) => Object.keys(b).length > 0, { message: 'No hay nada para editar' }),
   query: empty,
   params: z.object({ id: z.string().min(1) }),

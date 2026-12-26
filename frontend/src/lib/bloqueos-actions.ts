@@ -22,7 +22,9 @@ type BloqueoInput = { canchaId: string; motivo: string; recurrente: boolean; dia
   // Período de un bloqueo recurrente ('YYYY-MM-DD', inclusivo). Cada extremo es opcional.
   vigenciaDesde?: string; vigenciaHasta?: string;
   // Evento con plata: valor total y seña cobrada ahora.
-  valor?: number; montoPagado?: number; medioPago?: 'EFECTIVO' | 'TRANSFERENCIA' };
+  valor?: number; montoPagado?: number; medioPago?: 'EFECTIVO' | 'TRANSFERENCIA';
+  // Sector de la academia (solo clases).
+  sectorAcademia?: string };
 
 export async function crearBloqueo(i: BloqueoInput): Promise<Result> {
   return run(() => apiFetch('/bloqueos', { method: 'POST', body: JSON.stringify(i) }));
@@ -30,7 +32,7 @@ export async function crearBloqueo(i: BloqueoInput): Promise<Result> {
 
 // Edición parcial. `valor: null` saca el precio; `vigenciaDesde/Hasta: null` quitan el límite; `nota: ''` borra la nota.
 export type BloqueoEdicion = { canchaId?: string; motivo?: string; diaSemana?: number; fecha?: string; horaInicio?: string; horaFin?: string; nota?: string;
-  vigenciaDesde?: string | null; vigenciaHasta?: string | null; valor?: number | null };
+  vigenciaDesde?: string | null; vigenciaHasta?: string | null; valor?: number | null; sectorAcademia?: string | null };
 
 export async function editarBloqueo(id: string, i: BloqueoEdicion): Promise<Result> {
   return run(() => apiFetch(`/bloqueos/${id}`, { method: 'PATCH', body: JSON.stringify(i) }));

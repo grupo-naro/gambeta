@@ -103,7 +103,10 @@ export interface Bloqueo {
   valor?: number | null;
   pagado?: number | null;
   saldo?: number | null;
+  /** Sector de la academia (solo entrenamientos recurrentes). */
+  sectorAcademia?: SectorAcademia | null;
 }
+export type SectorAcademia = 'FUTBOL_FEMENINO' | 'FUTBOL_MASCULINO' | 'PADEL';
 
 export interface FijoAgenda {
   turnoFijoId: string; canchaId: string; cancha: { nombre: string };

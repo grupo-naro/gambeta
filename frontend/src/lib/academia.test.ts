@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clasesDeAcademia, estadoClase, filtrarClases, nombreClase } from './academia';
+import { clasesDeAcademia, estadoClase, filtrarClases, filtrarPorSector, contarPorSector, etiquetaSector, nombreClase } from './academia';
 import type { Bloqueo } from './types';
 
 const bl = (o: Partial<Bloqueo>): Bloqueo => ({
@@ -59,5 +59,32 @@ describe('estadoClase', () => {
   });
   it('si el mes actual no está en el período, la clase terminó', () => {
     expect(estadoClase(50000, [{ mes: '2026-09', pagado: 0, saldo: 50000 }], '2026-11').tipo).toBe('fuera');
+  });
+});
+
+describe('sectores', () => {
+  const lista = [
+    bl({ id: 'a', sectorAcademia: 'FUTBOL_FEMENINO' }),
+    bl({ id: 'b', sectorAcademia: 'FUTBOL_MASCULINO' }),
+    bl({ id: 'c', sectorAcademia: 'PADEL' }),
+    bl({ id: 'd', sectorAcademia: 'PADEL' }),
+    bl({ id: 'e' }),
+  ];
+  it('filtra por sector, "todos" no filtra y "sin" deja las que no tienen', () => {
+    expect(filtrarPorSector(lista, 'PADEL').map((b) => b.id)).toEqual(['c', 'd']);
+    expect(filtrarPorSector(lista, 'todos')).toHaveLength(5);
+    expect(filtrarPorSector(lista, 'sin').map((b) => b.id)).toEqual(['e']);
+  });
+  it('cuenta cuántas clases hay en cada sector', () => {
+    expect(contarPorSector(lista)).toEqual({ todos: 5, FUTBOL_FEMENINO: 1, FUTBOL_MASCULINO: 1, PADEL: 2, sin: 1 });
+  });
+  it('nombra cada sector', () => {
+    expect(etiquetaSector('FUTBOL_FEMENINO')).toBe('Fútbol femenino');
+    expect(etiquetaSector('FUTBOL_MASCULINO')).toBe('Fútbol masculino');
+    expect(etiquetaSector('PADEL')).toBe('Pádel');
+  });
+  it('una clase con sector y sin valor mensual cobra clase por clase', () => {
+    expect(estadoClase(null, undefined, '2030-05', true)).toMatchObject({ tipo: 'por-clase', texto: 'Cobra clase por clase' });
+    expect(estadoClase(null, undefined, '2030-05').tipo).toBe('sin-valor');
   });
 });

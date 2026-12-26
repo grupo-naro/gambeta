@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { normalizeHora } from '@/lib/hora';
 import { bloqueoSchema } from '@/lib/validators';
 import { crearBloqueo, editarBloqueo } from '@/lib/bloqueos-actions';
-import type { Bloqueo, Cancha } from '@/lib/types';
+import { SECTORES } from '@/lib/academia';
+import type { Bloqueo, Cancha, SectorAcademia } from '@/lib/types';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -25,31 +26,35 @@ export function ClaseDialog({ open, onOpenChange, canchas, clase }: { open: bool
   const [horaInicio, setHoraInicio] = useState(clase?.horaInicio ?? '');
   const [horaFin, setHoraFin] = useState(clase?.horaFin ?? '');
   const [valor, setValor] = useState(clase?.valor != null ? String(clase.valor) : '');
+  const [sector, setSector] = useState<SectorAcademia | ''>(clase?.sectorAcademia ?? '');
+  // Cómo cobra: por mes (con valor) o clase por clase (sin valor mensual; pide sector).
+  const [porClase, setPorClase] = useState(!!clase && clase.valor == null && !!clase.sectorAcademia);
   const [desde, setDesde] = useState(clase?.vigenciaDesde ?? '');
   const [hasta, setHasta] = useState(clase?.vigenciaHasta ?? '');
   const [pending, start] = useTransition();
 
   function handleOpenChange(next: boolean) {
     if (next && !editando) {
-      setNombre(''); setCanchaId(canchas[0]?.id ?? ''); setDiaSemana('1'); setHoraInicio(''); setHoraFin(''); setValor(''); setDesde(''); setHasta('');
+      setNombre(''); setCanchaId(canchas[0]?.id ?? ''); setDiaSemana('1'); setHoraInicio(''); setHoraFin(''); setValor(''); setSector(''); setPorClase(false); setDesde(''); setHasta('');
     }
     onOpenChange(next);
   }
 
   function submit() {
     if (!nombre.trim()) { toast.error('Ponele un nombre a la clase'); return; }
+    if (porClase && !sector) { toast.error('Para cobrar clase por clase elegí el sector'); return; }
     const hi = normalizeHora(horaInicio);
     const hf = normalizeHora(horaFin);
     if (!hi || !hf) { toast.error('Hora inválida. Usá formato 24h, ej: 21:00'); return; }
     const parsed = bloqueoSchema.safeParse({
       canchaId, motivo: 'ENTRENAMIENTO', recurrente: true, diaSemana, horaInicio: hi, horaFin: hf, nota: nombre.trim(),
-      vigenciaDesde: desde || undefined, vigenciaHasta: hasta || undefined, valor: valor ? Number(valor) : undefined,
+      vigenciaDesde: desde || undefined, vigenciaHasta: hasta || undefined, valor: !porClase && valor ? Number(valor) : undefined, sectorAcademia: sector || undefined,
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     const d = parsed.data;
     start(async () => {
       const r = clase
-        ? await editarBloqueo(clase.id, { canchaId: d.canchaId, horaInicio: d.horaInicio, horaFin: d.horaFin, nota: d.nota ?? '', diaSemana: d.diaSemana, vigenciaDesde: d.vigenciaDesde ?? null, vigenciaHasta: d.vigenciaHasta ?? null, valor: d.valor ?? null })
+        ? await editarBloqueo(clase.id, { canchaId: d.canchaId, horaInicio: d.horaInicio, horaFin: d.horaFin, nota: d.nota ?? '', diaSemana: d.diaSemana, vigenciaDesde: d.vigenciaDesde ?? null, vigenciaHasta: d.vigenciaHasta ?? null, valor: d.valor ?? null, sectorAcademia: sector || null })
         : await crearBloqueo(d);
       if (r.ok) { toast.success(clase ? 'Clase actualizada' : 'Clase creada'); onOpenChange(false); }
       else toast.error(r.error);
@@ -88,10 +93,30 @@ export function ClaseDialog({ open, onOpenChange, canchas, clase }: { open: bool
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ac-valor">Valor por mes</Label>
-            <Input id="ac-valor" type="number" min="0" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="50000" />
-            <p className="text-xs text-muted-foreground">Lo que se paga por mes por esta clase. Sin valor no se puede cobrar.</p>
+            <Label htmlFor="ac-sector">Sector</Label>
+            <select id="ac-sector" value={sector} onChange={(e) => setSector(e.target.value as SectorAcademia | '')} className="w-full rounded-md border px-2 py-1.5">
+              <option value="">Sin sector</option>
+              {SECTORES.map((s) => <option key={s.valor} value={s.valor}>{s.etiqueta}</option>)}
+            </select>
           </div>
+          <div className="space-y-1">
+            <Label>¿Cómo cobra?</Label>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de cobro">
+              {([[false, 'Por mes'], [true, 'Clase por clase']] as const).map(([v, label]) => (
+                <button key={label} type="button" role="radio" aria-checked={porClase === v} onClick={() => setPorClase(v)}
+                  className={`rounded-md border px-3 py-2 text-sm font-medium ${porClase === v ? 'border-emerald-600 bg-emerald-50' : 'border-neutral-300'}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {porClase ? (
+            <p className="text-xs text-muted-foreground">Cada clase (cada fecha de su día) tiene su monto y su pago, en &quot;Cobro por clase&quot;. Para cambiar de modo con pagos ya cargados, primero hay que anularlos.</p>
+          ) : (
+            <div className="space-y-1">
+              <Label htmlFor="ac-valor">Valor por mes</Label>
+              <Input id="ac-valor" type="number" min="0" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="50000" />
+              <p className="text-xs text-muted-foreground">Lo que se paga por mes por esta clase. Cada mes se puede cambiar después. Sin valor no se puede cobrar.</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="ac-desde">Desde (opcional)</Label>

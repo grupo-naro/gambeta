@@ -130,6 +130,8 @@ export const bloqueoSchema = z.object({
   valor: z.number().positive('El valor debe ser mayor a 0').optional(),
   montoPagado: z.number().positive('La seña debe ser mayor a 0').optional(),
   medioPago: z.enum(['EFECTIVO', 'TRANSFERENCIA']).optional(),
+  // Sector de la academia (solo clases).
+  sectorAcademia: z.enum(['FUTBOL_FEMENINO', 'FUTBOL_MASCULINO', 'PADEL']).optional(),
 }).refine((b) => hhmmAMin(b.horaInicio) < cierreMin(b.horaFin), { message: 'Inicio debe ser antes del fin', path: ['horaFin'] })
   .refine((b) => b.montoPagado == null || b.valor != null, { message: 'Para cobrar una seña indicá el valor del evento', path: ['montoPagado'] })
   .refine((b) => b.montoPagado == null || b.valor == null || b.montoPagado <= b.valor, { message: 'La seña no puede superar el valor del evento', path: ['montoPagado'] })

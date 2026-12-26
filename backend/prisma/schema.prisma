@@ -175,6 +175,13 @@ enum MotivoBloqueo {
   OTRO
 }
 
+/// Sector de la academia al que pertenece una clase (entrenamiento recurrente).
+enum SectorAcademia {
+  FUTBOL_FEMENINO
+  FUTBOL_MASCULINO
+  PADEL
+}
+
 model Bloqueo {
   id            String             @id @default(cuid())
   canchaId      String
@@ -198,6 +205,9 @@ model Bloqueo {
   vigenciaHasta DateTime?          @db.Date
   /// Valor total de un evento puntual (cumpleaños, etc.). null = bloqueo sin plata.
   valor         Decimal?           @db.Decimal(10, 2)
+  /// Sector de la academia (solo entrenamientos recurrentes). Una clase de academia sin `valor` mensual cobra
+  /// clase por clase (como el cobro por semana); sin sector ni valor es un entrenamiento común, sin plata.
+  sectorAcademia SectorAcademia?
   cobros        Cobro[]
   activo        Boolean            @default(true)
   creadoEn      DateTime           @default(now())
