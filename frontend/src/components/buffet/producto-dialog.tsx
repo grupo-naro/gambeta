@@ -23,6 +23,7 @@ export function ProductoDialog({
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [codigoBarra, setCodigoBarra] = useState(producto?.codigoBarra ?? '');
   const [precio, setPrecio] = useState(producto ? String(Number(producto.precio)) : '');
+  const [categoria, setCategoria] = useState<'BUFFET' | 'ACCESORIO'>(producto?.categoria ?? 'BUFFET');
   const [costo, setCosto] = useState(producto?.costo != null ? String(producto.costo) : '');
   const [stockInicial, setStockInicial] = useState('0');
   const [stockMinimo, setStockMinimo] = useState(producto ? String(producto.stockMinimo) : '5');
@@ -37,6 +38,7 @@ export function ProductoDialog({
       setCodigoBarra(producto?.codigoBarra ?? '');
       setPrecio(producto ? String(Number(producto.precio)) : '');
       setCosto(producto?.costo != null ? String(producto.costo) : '');
+      setCategoria(producto?.categoria ?? 'BUFFET');
       setStockInicial('0');
       setStockMinimo(producto ? String(producto.stockMinimo) : '5');
       setEnBotonera(producto?.enBotonera ?? true);
@@ -58,6 +60,7 @@ export function ProductoDialog({
       codigoBarra: codigoBarra.trim() || null,
       precio: precioNum,
       costo: costoNum,
+      categoria,
       stockMinimo: stockMinimoNum,
       enBotonera,
       activo,
@@ -86,6 +89,16 @@ export function ProductoDialog({
           <div className="space-y-1">
             <Label htmlFor="pd-precio">Precio</Label>
             <Input id="pd-precio" type="number" min="0" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="1500" />
+          </div>
+          <div className="space-y-1">
+            <Label>Tipo</Label>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de producto">
+              {([['BUFFET', 'Buffet'], ['ACCESORIO', 'Accesorio']] as const).map(([v, label]) => (
+                <button key={v} type="button" role="radio" aria-checked={categoria === v} onClick={() => setCategoria(v)}
+                  className={`rounded-md border px-3 py-2 text-sm font-medium ${categoria === v ? 'border-emerald-600 bg-emerald-50' : 'border-neutral-300'}`}>{label}</button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Accesorio: paletas, pelotas y cosas que no son del buffet. Se venden en el mostrador igual, pero se suman aparte.</p>
           </div>
           <div className="space-y-1">
             <Label htmlFor="pd-costo">Costo (opcional)</Label>

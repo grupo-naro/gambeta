@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { margenProducto, resumenCostos } from './costos-buffet';
+import { filtrarPorCategoria, margenProducto, resumenCostos } from './costos-buffet';
 
 const p = (o: Partial<{ precio: number; costo: number | null; stock: number; activo: boolean }>) => ({ precio: 1500, costo: 900, stock: 10, activo: true, ...o });
 
@@ -30,5 +30,14 @@ describe('resumenCostos', () => {
   });
   it('lista vacía', () => {
     expect(resumenCostos([])).toEqual({ stockACosto: 0, stockAPrecio: 0, gananciaPotencial: 0, sinCosto: 0 });
+  });
+});
+
+describe('filtrarPorCategoria', () => {
+  const lista = [{ id: 'a', categoria: 'BUFFET' as const }, { id: 'b', categoria: 'ACCESORIO' as const }, { id: 'c' }];
+  it('todos no filtra; un producto sin categoría es del buffet', () => {
+    expect(filtrarPorCategoria(lista, 'todos')).toHaveLength(3);
+    expect(filtrarPorCategoria(lista, 'BUFFET').map((p) => p.id)).toEqual(['a', 'c']);
+    expect(filtrarPorCategoria(lista, 'ACCESORIO').map((p) => p.id)).toEqual(['b']);
   });
 });

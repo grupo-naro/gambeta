@@ -9,6 +9,7 @@ export interface ProductoDTO {
   precio: number;
   /** Costo por unidad; null = sin cargar. Solo lo ve el admin: el mostrador no lo recibe. */
   costo: number | null;
+  categoria: 'BUFFET' | 'ACCESORIO';
   stock: number;
   stockMinimo: number;
   enBotonera: boolean;
@@ -21,7 +22,7 @@ export interface ProductoDTO {
 }
 
 const toDTO = (p: {
-  id: string; nombre: string; codigoBarra: string | null; precio: unknown; costo: unknown;
+  id: string; nombre: string; codigoBarra: string | null; precio: unknown; costo: unknown; categoria: 'BUFFET' | 'ACCESORIO';
   stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean; mostradorId: string | null;
 }): ProductoDTO => ({ ...p, precio: Number(p.precio), costo: p.costo == null ? null : Number(p.costo) });
 
@@ -76,7 +77,7 @@ export const buffetProductoService = {
   },
 
   async crear(input: {
-    nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null;
+    nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null; categoria?: 'BUFFET' | 'ACCESORIO';
     stock?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
     /** Solo el tercero tiene catálogo propio; sin esto, el producto es del general. */
     mostradorId?: string | null;
@@ -94,6 +95,7 @@ export const buffetProductoService = {
           codigoBarra: input.codigoBarra ?? null,
           precio: input.precio,
           costo: input.costo ?? null,
+          categoria: input.categoria ?? 'BUFFET',
           stock: input.stock ?? 0,
           stockMinimo: input.stockMinimo ?? 0,
           enBotonera: input.enBotonera ?? false,

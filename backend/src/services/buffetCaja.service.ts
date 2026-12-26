@@ -14,19 +14,25 @@ export interface CajaEstado {
   totalAlquileres: number;
   ultimosTickets: TicketDTO[];
 }
-export interface LineaCierre { productoId: string; nombre: string; unidades: number; monto: number }
+export interface LineaCierre { productoId: string; nombre: string; unidades: number; monto: number; categoria: 'BUFFET' | 'ACCESORIO' }
 export interface LineaCierreAlquiler { articuloId: string; nombre: string; unidades: number; monto: number }
 export interface CierreDTO {
   id: string; abiertaEn: string; cerradaEn: string;
   totalUnidades: number; totalMonto: number; totalEfectivo: number; totalTransferencia: number;
   totalAlquileres: number;
+  /** Cuánto de `totalMonto` vino de accesorios (paletas, pelotas…). */
+  totalAccesorios: number;
+  /** Ganancia de lo vendido: precio menos costo de cada unidad, solo de las ventas cuyo producto tenía costo. */
+  ganancia: number;
+  /** Unidades vendidas sin costo cargado (no entran en `ganancia`). */
+  unidadesSinCosto: number;
   porProducto: LineaCierre[];
   porArticulo: LineaCierreAlquiler[];
 }
 export interface CobrarInput { mostradorId: string; uid: string; medioPago: Medio; montoPagado: number; items: { productoId: string; cantidad: number }[] }
 export interface CobroResultado { ticketId: string; total: number; vuelto: number; medioPago: Medio; caja: CajaEstado }
 
-const ticketConLineas = { lineas: { include: { producto: { select: { nombre: true } } } } } as const;
+const ticketConLineas = { lineas: { include: { producto: { select: { nombre: true, categoria: true } } } } } as const;
 
 async function estadoDe(cajaId: string): Promise<CajaEstado> {
   const caja = await prisma.cajaBuffet.findUniqueOrThrow({ where: { id: cajaId } });
@@ -73,12 +79,15 @@ async function detalleCierre(cajaId: string): Promise<CierreDTO | null> {
   const tickets = await prisma.ticketBuffet.findMany({ where: { cajaId }, include: ticketConLineas });
   const mapa = new Map<string, LineaCierre>();
   let totalUnidades = 0, totalMonto = 0, totalEfectivo = 0, totalTransferencia = 0;
+  let totalAccesorios = 0, ganancia = 0, unidadesSinCosto = 0;
   for (const t of tickets) {
     totalMonto += Number(t.total);
     if (t.medioPago === 'EFECTIVO') totalEfectivo += Number(t.total); else totalTransferencia += Number(t.total);
     for (const l of t.lineas) {
       totalUnidades += l.cantidad;
-      const cur = mapa.get(l.productoId) ?? { productoId: l.productoId, nombre: l.producto.nombre, unidades: 0, monto: 0 };
+      if (l.producto.categoria === 'ACCESORIO') totalAccesorios += Number(l.precioUnit) * l.cantidad;
+      if (l.costoUnit == null) unidadesSinCosto += l.cantidad; else ganancia += (Number(l.precioUnit) - Number(l.costoUnit)) * l.cantidad;
+      const cur = mapa.get(l.productoId) ?? { productoId: l.productoId, nombre: l.producto.nombre, unidades: 0, monto: 0, categoria: l.producto.categoria };
       cur.unidades += l.cantidad;
       cur.monto += Number(l.precioUnit) * l.cantidad;
       mapa.set(l.productoId, cur);
@@ -103,7 +112,7 @@ async function detalleCierre(cajaId: string): Promise<CierreDTO | null> {
   return {
     id: caja.id, abiertaEn: caja.abiertaEn.toISOString(), cerradaEn: caja.cerradaEn.toISOString(),
     totalUnidades, totalMonto, totalEfectivo, totalTransferencia,
-    totalAlquileres,
+    totalAlquileres, totalAccesorios, ganancia: Math.round(ganancia * 100) / 100, unidadesSinCosto,
     porProducto: [...mapa.values()].sort((a, b) => b.monto - a.monto),
     porArticulo: [...porArticulo.values()].sort((a, b) => b.monto - a.monto),
   };

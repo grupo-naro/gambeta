@@ -468,6 +468,12 @@ enum EstadoCajaBuffet {
   CERRADA
 }
 
+/// Qué es un producto del mostrador: lo de siempre del buffet o un accesorio (paletas, pelotas…).
+enum CategoriaProducto {
+  BUFFET
+  ACCESORIO
+}
+
 model ProductoBuffet {
   id               String                  @id @default(cuid())
   nombre           String
@@ -475,6 +481,7 @@ model ProductoBuffet {
   precio           Decimal                 @db.Decimal(10, 2)
   /// Lo que le cuesta al complejo cada unidad. null = todavía sin cargar.
   costo            Decimal?                @db.Decimal(10, 2)
+  categoria        CategoriaProducto       @default(BUFFET)
   stock            Int                     @default(0)
   stockMinimo      Int                     @default(0)
   enBotonera       Boolean                 @default(false)

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ProductoBuffet } from '@/lib/types';
 import { estaBajo } from '@/lib/stock-buffet';
-import { margenProducto, resumenCostos } from '@/lib/costos-buffet';
+import { filtrarPorCategoria, margenProducto, resumenCostos, type CategoriaProducto } from '@/lib/costos-buffet';
 import { filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
 import { ProductoDialog } from './producto-dialog';
 import { reponerStock, ajustarStock } from '@/lib/buffet-admin-actions';
@@ -27,11 +27,13 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
   const [motivoAjuste, setMotivoAjuste] = useState('');
   const [pending, start] = useTransition();
   const [query, setQuery] = useState('');
+  const [categoria, setCategoria] = useState<CategoriaProducto | 'todos'>('todos');
   // Siempre en orden alfabético. Se busca por nombre (varias palabras) o por código de barras.
   const q = query.trim();
-  const productos = ordenarProductos(q ? [...new Map([...filtrarProductos(todos, q), ...todos.filter((p) => p.codigoBarra?.includes(q))].map((p) => [p.id, p])).values()] : todos);
+  const deCategoria = filtrarPorCategoria(todos, categoria);
+  const productos = ordenarProductos(q ? [...new Map([...filtrarProductos(deCategoria, q), ...deCategoria.filter((p) => p.codigoBarra?.includes(q))].map((p) => [p.id, p])).values()] : deCategoria);
 
-  const resumen = resumenCostos(todos);
+  const resumen = resumenCostos(deCategoria);
   const margenTexto = (p: ProductoBuffet) => { const m = margenProducto(p); return m ? `${money(m.ganancia)} (${m.porcentaje}%)` : '—'; };
 
   function nuevo() { setEditing(null); setDialogOpen(true); }
@@ -71,6 +73,15 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
         <Button onClick={nuevo}><Plus className="mr-1 h-4 w-4" /> Nuevo producto</Button>
       </div>
 
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Tipo de producto">
+        {([['todos', 'Todos'], ['BUFFET', 'Buffet'], ['ACCESORIO', 'Accesorios']] as const).map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={categoria === v} onClick={() => setCategoria(v)}
+            className={`rounded-full border px-3 py-1 text-sm ${categoria === v ? 'border-emerald-600 bg-emerald-50 font-medium' : 'border-neutral-300 bg-white'}`}>
+            {label} ({filtrarPorCategoria(todos, v).length})
+          </button>
+        ))}
+      </div>
+
       {todos.length > 0 && (
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border bg-white p-3"><div className="text-xs text-neutral-500">Stock a costo</div><div className="text-lg font-semibold">{money(resumen.stockACosto)}</div></div>
@@ -94,7 +105,7 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
                   const bajo = estaBajo(p);
                   return (
                     <TableRow key={p.id} onClick={() => abrir(p)} className={`cursor-pointer hover:bg-neutral-50 ${p.activo ? '' : 'opacity-60'}`}>
-                      <TableCell className="font-medium">{p.nombre}</TableCell>
+                      <TableCell className="font-medium">{p.nombre}{p.categoria === 'ACCESORIO' && <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-normal text-neutral-700">Accesorio</span>}</TableCell>
                       <TableCell className="text-neutral-600">{p.codigoBarra || '—'}</TableCell>
                       <TableCell>{money(p.precio)}</TableCell>
                       <TableCell className="text-neutral-600">{p.costo != null ? money(p.costo) : '—'}</TableCell>

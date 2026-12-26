@@ -181,6 +181,8 @@ export interface ProductoBuffet {
   id: string; nombre: string; codigoBarra: string | null; precio: number;
   /** Lo que cuesta cada unidad; null = sin cargar. */
   costo?: number | null;
+  /** BUFFET (bebidas, comida) o ACCESORIO (paletas, pelotas…). */
+  categoria?: 'BUFFET' | 'ACCESORIO';
   stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean;
   /** Catálogo al que pertenece: null = el general; si no, el mostrador dueño (el tercero). */
   mostradorId?: string | null;
@@ -209,13 +211,19 @@ export interface CajaBuffetEstado {
   totalAlquileres: number;
   ultimosTickets: TicketBuffet[];
 }
-export interface LineaCierreBuffet { productoId: string; nombre: string; unidades: number; monto: number }
+export interface LineaCierreBuffet { productoId: string; nombre: string; unidades: number; monto: number; categoria?: 'BUFFET' | 'ACCESORIO' }
 export interface LineaCierreAlquiler { articuloId: string; nombre: string; unidades: number; monto: number }
 export interface CierreBuffet {
   id: string; abiertaEn: string; cerradaEn: string;
   mostradorId: string; mostradorNombre: string;
   totalUnidades: number; totalMonto: number; totalEfectivo: number; totalTransferencia: number;
   totalAlquileres: number;
+  /** Cuánto de `totalMonto` vino de accesorios. */
+  totalAccesorios?: number;
+  /** Precio menos costo de lo vendido (solo productos con costo). */
+  ganancia?: number;
+  /** Unidades vendidas sin costo cargado (no entran en la ganancia). */
+  unidadesSinCosto?: number;
   porProducto: LineaCierreBuffet[];
   porArticulo: LineaCierreAlquiler[];
 }

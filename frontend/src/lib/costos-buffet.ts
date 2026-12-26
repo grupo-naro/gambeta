@@ -22,3 +22,10 @@ export function resumenCostos(productos: Producto[]): { stockACosto: number; sto
   }
   return { stockACosto, stockAPrecio, gananciaPotencial: stockAPrecio - stockACosto, sinCosto };
 }
+
+export type CategoriaProducto = 'BUFFET' | 'ACCESORIO';
+
+/** Productos de una categoría (los accesorios son paletas, pelotas…); sin categoría cuenta como buffet. */
+export function filtrarPorCategoria<T extends { categoria?: CategoriaProducto }>(productos: T[], filtro: CategoriaProducto | 'todos'): T[] {
+  return filtro === 'todos' ? productos : productos.filter((p) => (p.categoria ?? 'BUFFET') === filtro);
+}
