@@ -770,3 +770,26 @@ model CuentaBuffetLinea {
 
   @@unique([cuentaId, productoId])
 }
+
+enum MonedaGasto {
+  ARS
+  USD
+}
+
+/// Un gasto del complejo. En dólares lleva la cotización del dólar de compra con la que se pasa a pesos;
+/// `montoPesos` queda guardado para que los totales no cambien si después se carga otra cotización.
+model Gasto {
+  id              String      @id @default(cuid())
+  fecha           DateTime    @db.Date
+  concepto        String
+  moneda          MonedaGasto
+  /// En la moneda en que se pagó.
+  monto           Decimal     @db.Decimal(12, 2)
+  /// Pesos por dólar. Solo en gastos en dólares.
+  cotizacion      Decimal?    @db.Decimal(10, 2)
+  montoPesos      Decimal     @db.Decimal(12, 2)
+  registradoPorId String?
+  creadoEn        DateTime    @default(now())
+
+  @@index([fecha])
+}
