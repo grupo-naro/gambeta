@@ -60,7 +60,7 @@ export function AgendaHoy({ agenda, canchas, fecha, totalCobrado, porMedio, sena
 
   return (
     <div className="space-y-4">
-      <header className="sticky top-0 z-10 -mx-4 bg-neutral-50/95 px-4 pb-3 pt-1 backdrop-blur supports-backdrop-filter:bg-neutral-50/80">
+      <header className="sticky top-14 z-10 -mx-4 bg-neutral-50/95 px-4 pb-3 pt-1 backdrop-blur supports-backdrop-filter:bg-neutral-50/80">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-semibold tracking-tight">{esHoy(fecha) ? 'Hoy' : 'Agenda'}</h1>

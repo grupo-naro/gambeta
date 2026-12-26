@@ -49,7 +49,7 @@ export function AppShell({ email, rol, notificaciones, children }: { email: stri
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-neutral-200/80 bg-white/75 px-6 backdrop-blur-md">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-neutral-200/80 bg-white/75 px-6 backdrop-blur-md">
           <div className="md:hidden"><MobileNav rol={rol} /></div>
           <span className="flex items-center gap-2 font-semibold tracking-tight md:hidden">
             <Image {...LOGO} alt="" sizes="32px" className="h-7 w-auto" /> Gambeteando
@@ -58,8 +58,8 @@ export function AppShell({ email, rol, notificaciones, children }: { email: stri
             {notificaciones && <Campana notificaciones={notificaciones} />}
             <span className="hidden text-sm text-neutral-600 sm:inline">{email}</span>
             <form action={logout}>
-              <Button variant="ghost" size="sm" type="submit" className="text-neutral-600 hover:text-neutral-900">
-                <LogOut className="mr-1.5 h-4 w-4" /> Salir
+              <Button variant="ghost" size="sm" type="submit" aria-label="Salir" title="Salir" className="text-neutral-600 hover:text-neutral-900">
+                <LogOut className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Salir</span>
               </Button>
             </form>
           </div>
