@@ -473,6 +473,8 @@ model ProductoBuffet {
   nombre           String
   codigoBarra      String?
   precio           Decimal                 @db.Decimal(10, 2)
+  /// Lo que le cuesta al complejo cada unidad. null = todavía sin cargar.
+  costo            Decimal?                @db.Decimal(10, 2)
   stock            Int                     @default(0)
   stockMinimo      Int                     @default(0)
   enBotonera       Boolean                 @default(false)
@@ -625,6 +627,8 @@ model VentaBuffet {
   productoId String
   producto   ProductoBuffet @relation(fields: [productoId], references: [id])
   precioUnit Decimal        @db.Decimal(10, 2)
+  /// El costo del producto al momento de la venta (para que cambiar el costo después no altere la ganancia pasada).
+  costoUnit  Decimal?       @db.Decimal(10, 2)
   cantidad   Int            @default(1)
   creadoEn   DateTime       @default(now())
 

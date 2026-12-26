@@ -23,6 +23,7 @@ export function ProductoDialog({
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [codigoBarra, setCodigoBarra] = useState(producto?.codigoBarra ?? '');
   const [precio, setPrecio] = useState(producto ? String(Number(producto.precio)) : '');
+  const [costo, setCosto] = useState(producto?.costo != null ? String(producto.costo) : '');
   const [stockInicial, setStockInicial] = useState('0');
   const [stockMinimo, setStockMinimo] = useState(producto ? String(producto.stockMinimo) : '5');
   const [enBotonera, setEnBotonera] = useState(producto?.enBotonera ?? true);
@@ -35,6 +36,7 @@ export function ProductoDialog({
       setNombre(producto?.nombre ?? '');
       setCodigoBarra(producto?.codigoBarra ?? '');
       setPrecio(producto ? String(Number(producto.precio)) : '');
+      setCosto(producto?.costo != null ? String(producto.costo) : '');
       setStockInicial('0');
       setStockMinimo(producto ? String(producto.stockMinimo) : '5');
       setEnBotonera(producto?.enBotonera ?? true);
@@ -47,12 +49,15 @@ export function ProductoDialog({
     if (!nombre.trim()) { toast.error('Ingresá el nombre'); return; }
     const precioNum = Number(precio);
     if (!precioNum || precioNum <= 0) { toast.error('El precio debe ser mayor a 0'); return; }
+    const costoNum = costo.trim() === '' ? null : Number(costo);
+    if (costoNum != null && (!Number.isFinite(costoNum) || costoNum < 0)) { toast.error('El costo no puede ser negativo'); return; }
     const stockMinimoNum = Number(stockMinimo);
     if (!Number.isFinite(stockMinimoNum) || stockMinimoNum < 0) { toast.error('Stock mínimo inválido'); return; }
     const input = {
       nombre: nombre.trim(),
       codigoBarra: codigoBarra.trim() || null,
       precio: precioNum,
+      costo: costoNum,
       stockMinimo: stockMinimoNum,
       enBotonera,
       activo,
@@ -81,6 +86,11 @@ export function ProductoDialog({
           <div className="space-y-1">
             <Label htmlFor="pd-precio">Precio</Label>
             <Input id="pd-precio" type="number" min="0" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="1500" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="pd-costo">Costo (opcional)</Label>
+            <Input id="pd-costo" type="number" min="0" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="900" />
+            <p className="text-xs text-muted-foreground">Lo que te cuesta cada unidad. Sirve para ver cuánto ganás con cada producto.</p>
           </div>
           {!editing && (
             <div className="space-y-1">

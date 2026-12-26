@@ -17,7 +17,7 @@ async function run(fn: () => Promise<unknown>): Promise<Result> {
 }
 
 type ProductoInput = {
-  nombre: string; codigoBarra?: string | null; precio: number;
+  nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null;
   stock?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
   /** Catálogo propio (el tercero). Sin esto, el producto es del general. */
   mostradorId?: string;

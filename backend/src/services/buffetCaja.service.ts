@@ -170,7 +170,7 @@ export const buffetCajaService = {
         ticketId = ticket.id;
         for (const it of input.items) {
           const p = byId.get(it.productoId)!;
-          await tx.ventaBuffet.create({ data: { ticketId: ticket.id, productoId: p.id, precioUnit: p.precio, cantidad: it.cantidad } });
+          await tx.ventaBuffet.create({ data: { ticketId: ticket.id, productoId: p.id, precioUnit: p.precio, costoUnit: p.costo, cantidad: it.cantidad } });
 
           productoEnCurso = p;
           await descontarStock(tx, { id: input.mostradorId, tipo: mostrador.tipo }, p, it.cantidad);

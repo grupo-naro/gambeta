@@ -179,6 +179,8 @@ export class ApiAuthError extends ApiError { constructor(message = 'No autorizad
 
 export interface ProductoBuffet {
   id: string; nombre: string; codigoBarra: string | null; precio: number;
+  /** Lo que cuesta cada unidad; null = sin cargar. */
+  costo?: number | null;
   stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean;
   /** Catálogo al que pertenece: null = el general; si no, el mostrador dueño (el tercero). */
   mostradorId?: string | null;

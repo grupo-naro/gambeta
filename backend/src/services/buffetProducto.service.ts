@@ -7,6 +7,8 @@ export interface ProductoDTO {
   nombre: string;
   codigoBarra: string | null;
   precio: number;
+  /** Costo por unidad; null = sin cargar. Solo lo ve el admin: el mostrador no lo recibe. */
+  costo: number | null;
   stock: number;
   stockMinimo: number;
   enBotonera: boolean;
@@ -19,9 +21,9 @@ export interface ProductoDTO {
 }
 
 const toDTO = (p: {
-  id: string; nombre: string; codigoBarra: string | null; precio: unknown;
+  id: string; nombre: string; codigoBarra: string | null; precio: unknown; costo: unknown;
   stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean; mostradorId: string | null;
-}): ProductoDTO => ({ ...p, precio: Number(p.precio) });
+}): ProductoDTO => ({ ...p, precio: Number(p.precio), costo: p.costo == null ? null : Number(p.costo) });
 
 /**
  * El catálogo que ve un mostrador: el tercero, el suyo; el principal y el secundario, el general (null).
@@ -34,12 +36,13 @@ async function catalogoDe(mostradorId?: string): Promise<string | null> {
 }
 
 export const buffetProductoService = {
-  async listBotonera(mostradorId?: string): Promise<ProductoDTO[]> {
+  async listBotonera(mostradorId?: string): Promise<Omit<ProductoDTO, 'costo'>[]> {
     const rows = await prisma.productoBuffet.findMany({
       where: { activo: true, enBotonera: true, mostradorId: await catalogoDe(mostradorId) },
       orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
     });
-    return rows.map(toDTO);
+    // El mostrador cobra y repone: el costo del producto no es para él.
+    return rows.map((r) => { const { costo: _costo, ...sinCosto } = toDTO(r); return sinCosto; });
   },
 
   /** Cupo asignado al secundario por producto (lo que el total tiene "reservado" para él). */
@@ -73,7 +76,7 @@ export const buffetProductoService = {
   },
 
   async crear(input: {
-    nombre: string; codigoBarra?: string | null; precio: number;
+    nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null;
     stock?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
     /** Solo el tercero tiene catálogo propio; sin esto, el producto es del general. */
     mostradorId?: string | null;
@@ -90,6 +93,7 @@ export const buffetProductoService = {
           nombre: input.nombre,
           codigoBarra: input.codigoBarra ?? null,
           precio: input.precio,
+          costo: input.costo ?? null,
           stock: input.stock ?? 0,
           stockMinimo: input.stockMinimo ?? 0,
           enBotonera: input.enBotonera ?? false,

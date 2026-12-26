@@ -1,0 +1,24 @@
+interface Producto { precio: number | string; costo?: number | null; stock: number; activo: boolean }
+
+/** Ganancia por unidad y margen sobre el precio (en %, entero). null si el producto no tiene costo cargado. */
+export function margenProducto(p: Pick<Producto, 'precio' | 'costo'>): { ganancia: number; porcentaje: number } | null {
+  if (p.costo == null) return null;
+  const precio = Number(p.precio);
+  const ganancia = precio - p.costo;
+  return { ganancia, porcentaje: precio > 0 ? Math.round((ganancia / precio) * 100) : 0 };
+}
+
+/**
+ * El stock que hay, valorizado a lo que costó y a lo que se vendería, y la ganancia que dejaría.
+ * Cuenta solo los productos activos con costo; `sinCosto` dice cuántos activos faltan cargar.
+ */
+export function resumenCostos(productos: Producto[]): { stockACosto: number; stockAPrecio: number; gananciaPotencial: number; sinCosto: number } {
+  let stockACosto = 0, stockAPrecio = 0, sinCosto = 0;
+  for (const p of productos) {
+    if (!p.activo) continue;
+    if (p.costo == null) { sinCosto++; continue; }
+    stockACosto += p.stock * p.costo;
+    stockAPrecio += p.stock * Number(p.precio);
+  }
+  return { stockACosto, stockAPrecio, gananciaPotencial: stockAPrecio - stockACosto, sinCosto };
+}
