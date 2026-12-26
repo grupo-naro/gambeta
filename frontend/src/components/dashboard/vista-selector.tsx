@@ -7,6 +7,7 @@ const OPCIONES: { v: VistaDashboard; label: string }[] = [
   { v: 'canchas', label: 'Canchas' },
   { v: 'buffet', label: 'Buffet' },
   { v: 'academia', label: 'Academia' },
+  { v: 'resultado', label: 'Resultado' },
 ];
 
 /** Cambia entre las analíticas de las canchas (fútbol y pádel), el buffet y la academia, sin perder el período. */

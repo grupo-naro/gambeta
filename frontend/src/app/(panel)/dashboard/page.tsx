@@ -1,7 +1,7 @@
 import { DollarSign, CalendarDays, Trophy, Eye, Users } from 'lucide-react';
 import { requireAdmin } from '@/lib/require-admin';
 import { apiFetch } from '@/lib/api';
-import type { AcademiaResumen, BuffetResumen, Cancha, Config, IngresoDia, OcupacionCelda, HorarioPico, Origenes, ReservasResumen } from '@/lib/types';
+import type { AcademiaResumen, BuffetResumen, ResultadoResumen, Cancha, Config, IngresoDia, OcupacionCelda, HorarioPico, Origenes, ReservasResumen } from '@/lib/types';
 import { normalizarVista } from '@/lib/dashboard-vista';
 import { hoyAR } from '@/lib/fecha';
 import { resolverPeriodo } from '@/lib/dashboard-periodo';
@@ -23,6 +23,7 @@ import { BuffetResumenCard } from '@/components/dashboard/buffet-resumen';
 import { BuffetPorDia } from '@/components/dashboard/buffet-por-dia';
 import { DescargarPdf } from '@/components/dashboard/descargar-pdf';
 import { BuffetMostradorCard } from '@/components/dashboard/buffet-mostrador-card';
+import { ResultadoCard } from '@/components/dashboard/resultado-card';
 
 const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 async function safe<T>(p: Promise<T>, fallback: T): Promise<T> { try { return await p; } catch { return fallback; } }
@@ -47,7 +48,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="mt-1 text-sm text-neutral-600">{vista === 'buffet' ? 'Ventas del buffet, por mostrador.' : vista === 'academia' ? 'Cobros y deuda de la academia.' : 'Resumen del complejo.'}</p>
+          <p className="mt-1 text-sm text-neutral-600">{vista === 'buffet' ? 'Ventas del buffet, por mostrador.' : vista === 'academia' ? 'Cobros y deuda de la academia.' : vista === 'resultado' ? 'Lo que entró, lo que costó y lo que se gastó.' : 'Resumen del complejo.'}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PeriodoSelector periodo={periodo} vista={vista} desde={desde} hasta={hasta} hoy={hoy} />
@@ -58,6 +59,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <VistaSelector vista={vista} periodo={periodo} desde={desde} hasta={hasta} />
     </div>
   );
+
+  if (vista === 'resultado') {
+    const vacio: ResultadoResumen = {
+      ingresos: { canchas: 0, buffet: 0, total: 0, porConcepto: { turnos: 0, cuotas: 0, abonos: 0, eventos: 0, academia: 0, sponsors: 0 } },
+      buffet: { ventas: 0, accesorios: 0, costoMercaderia: 0, ganancia: 0, unidadesSinCosto: 0, sinCargoValor: 0, sinCargoCosto: 0 },
+      gastos: { total: 0, cantidad: 0 }, resultado: 0,
+    };
+    const r = await safe(apiFetch<ResultadoResumen>(`/analytics/resultado?${qs}`), vacio);
+    return (
+      <div className="space-y-6">
+        {encabezado(null)}
+        <ResultadoCard r={r} />
+      </div>
+    );
+  }
 
   if (vista === 'academia') {
     const academia = await safe(apiFetch<AcademiaResumen>(`/analytics/academia?${qs}`), { total: { cobrado: 0, porMedio: { EFECTIVO: 0, TRANSFERENCIA: 0 }, debe: 0, entrenamientos: 0 }, entrenamientos: [] });

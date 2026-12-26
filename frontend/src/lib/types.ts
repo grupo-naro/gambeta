@@ -158,6 +158,13 @@ export interface BuffetResumen {
   /** Todos los días del período (también los sin ventas), el más nuevo primero. */
   dias: BuffetDia[];
 }
+/** Ingresos, costo de la mercadería y gastos del período: lo que le queda al complejo. */
+export interface ResultadoResumen {
+  ingresos: { canchas: number; buffet: number; total: number; porConcepto: { turnos: number; cuotas: number; abonos: number; eventos: number; academia: number; sponsors: number } };
+  buffet: { ventas: number; accesorios: number; costoMercaderia: number; ganancia: number; unidadesSinCosto: number; sinCargoValor: number; sinCargoCosto: number };
+  gastos: { total: number; cantidad: number };
+  resultado: number;
+}
 export interface CajaReporte {
   desde: string; hasta: string; total: number;
   porMedio: { EFECTIVO: number; TRANSFERENCIA: number };

@@ -12,6 +12,8 @@ const EN_RESUMEN = (tipo: TipoMostrador): boolean => tipo !== 'TERCERO';
 type TipoMostrador = (typeof MOSTRADORES)[number];
 const NOMBRE_MOSTRADOR: Record<TipoMostrador, string> = { PRINCIPAL: 'Mostrador principal', SECUNDARIO: 'Mostrador secundario', TERCERO: 'Mostrador tercero' };
 const redondear = (n: number) => Math.round(n * 100) / 100;
+/** Lo vendido en líneas sin costo cargado: no se puede decir cuánto se ganó con eso, así que no entra en la ganancia. */
+const unidadesSinCostoMonto = (ls: { cantidad: number; precioUnit: unknown; costoUnit: unknown }[]) => ls.filter((l) => l.costoUnit == null).reduce((a, l) => a + Number(l.precioUnit) * l.cantidad, 0);
 
 /** 'YYYY-MM' a partir de un 'YYYY-MM-DD'. */
 const mesDe = (ymd: string) => ymd.slice(0, 7);
@@ -260,6 +262,68 @@ export const analyticsService = {
       },
       mostradores,
       dias: lista,
+    };
+  },
+
+  /**
+   * El resultado del período: lo que entró (cobros de canchas, fijos, academia, sponsors… más las ventas del buffet),
+   * menos el costo de la mercadería vendida y menos los gastos cargados. El mostrador tercero es una caja aparte y no entra.
+   * Las unidades vendidas sin costo cargado se avisan aparte: no restan nada, así que el resultado sale de más por ellas.
+   */
+  async resultado(desde: Date, hasta: Date, rango: { desdeYmd: string; hastaYmd: string }) {
+    const [cobros, lineas, sinCargo, gastos] = await Promise.all([
+      prisma.cobro.findMany({
+        where: { creadoEn: { gte: desde, lt: hasta } },
+        select: { monto: true, origen: true, suscripcionId: true, bloqueoId: true, bloqueoMes: true, turnoFijoId: true, sponsorId: true },
+      }),
+      prisma.ventaBuffet.findMany({
+        where: { ticket: { creadoEn: { gte: desde, lt: hasta }, caja: { mostrador: { tipo: { not: 'TERCERO' } } } } },
+        select: { cantidad: true, precioUnit: true, costoUnit: true, producto: { select: { categoria: true } } },
+      }),
+      prisma.consumoSinCargoLinea.findMany({
+        where: { consumo: { creadoEn: { gte: desde, lt: hasta } } },
+        select: { cantidad: true, precioUnit: true, costoUnit: true },
+      }),
+      prisma.gasto.aggregate({
+        where: { fecha: { gte: new Date(rango.desdeYmd + 'T00:00:00.000Z'), lte: new Date(rango.hastaYmd + 'T00:00:00.000Z') } },
+        _sum: { montoPesos: true }, _count: true,
+      }),
+    ]);
+
+    // Mismo criterio que la caja: el concepto sale de a qué pertenece el cobro (y de su origen si ya no tiene destino).
+    const porConcepto = { turnos: 0, cuotas: 0, abonos: 0, eventos: 0, academia: 0, sponsors: 0 };
+    for (const c of cobros) {
+      const m = Number(c.monto);
+      if (c.sponsorId || c.origen === 'SPONSOR') porConcepto.sponsors += m;
+      else if (c.suscripcionId) porConcepto.cuotas += m;
+      else if (c.origen === 'ACADEMIA' || c.bloqueoMes) porConcepto.academia += m;
+      else if (c.bloqueoId || c.origen === 'EVENTO') porConcepto.eventos += m;
+      else if (c.turnoFijoId || c.origen === 'ABONO') porConcepto.abonos += m;
+      else porConcepto.turnos += m;
+    }
+    const canchas = Object.values(porConcepto).reduce((a, b) => a + b, 0);
+
+    let ventas = 0; let accesorios = 0; let costoMercaderia = 0; let unidadesSinCosto = 0;
+    for (const l of lineas) {
+      const monto = Number(l.precioUnit) * l.cantidad;
+      ventas += monto;
+      if (l.producto.categoria === 'ACCESORIO') accesorios += monto;
+      if (l.costoUnit == null) unidadesSinCosto += l.cantidad; else costoMercaderia += Number(l.costoUnit) * l.cantidad;
+    }
+    const sinCargoValor = sinCargo.reduce((a, l) => a + Number(l.precioUnit) * l.cantidad, 0);
+    const sinCargoCosto = sinCargo.reduce((a, l) => a + (l.costoUnit == null ? 0 : Number(l.costoUnit) * l.cantidad), 0);
+    const gastosTotal = Number(gastos._sum.montoPesos ?? 0);
+    const ingresos = canchas + ventas;
+
+    return {
+      ingresos: { canchas: redondear(canchas), buffet: redondear(ventas), total: redondear(ingresos), porConcepto },
+      buffet: {
+        ventas: redondear(ventas), accesorios: redondear(accesorios), costoMercaderia: redondear(costoMercaderia),
+        ganancia: redondear(ventas - unidadesSinCostoMonto(lineas) - costoMercaderia), unidadesSinCosto,
+        sinCargoValor: redondear(sinCargoValor), sinCargoCosto: redondear(sinCargoCosto),
+      },
+      gastos: { total: redondear(gastosTotal), cantidad: gastos._count },
+      resultado: redondear(ingresos - costoMercaderia - gastosTotal),
     };
   },
 

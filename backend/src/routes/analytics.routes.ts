@@ -53,6 +53,10 @@ analyticsRoutes.get('/horarios-pico', async (req, res, next) => {
 analyticsRoutes.get('/academia', async (req, res, next) => {
   try { const { desde, hasta } = rango(req); res.json(await analyticsService.academia(desde, hasta)); } catch (e) { next(e); }
 });
+// Resultado del período: ingresos, costo de la mercadería y gastos.
+analyticsRoutes.get('/resultado', async (req, res, next) => {
+  try { const { desde, hasta, desdeYmd, hastaYmd } = rango(req); res.json(await analyticsService.resultado(desde, hasta, { desdeYmd, hastaYmd })); } catch (e) { next(e); }
+});
 // Ventas del buffet por mostrador (principal y secundario) en el período.
 analyticsRoutes.get('/buffet', async (req, res, next) => {
   try { const { desde, hasta, desdeYmd, hastaYmd } = rango(req); res.json(await analyticsService.buffet(desde, hasta, { desdeYmd, hastaYmd })); } catch (e) { next(e); }

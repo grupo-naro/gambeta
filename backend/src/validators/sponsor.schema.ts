@@ -1,7 +1,8 @@
 import { z } from 'zod';
 const empty = z.looseObject({});
 const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes inválido (YYYY-MM)');
-const monto = z.coerce.number().positive().max(9999999999.99);
+// Los pagos son Cobros (Decimal(10,2)): el canon no puede superar lo que un cobro admite.
+const monto = z.coerce.number().positive().max(99999999.99);
 const texto = (max: number) => z.string().trim().max(max);
 
 const campos = {
@@ -34,13 +35,13 @@ export const mesesSponsorSchema = z.object({
   params: z.object({ id: z.string().min(1) }),
 });
 export const montoMesSponsorSchema = z.object({
-  body: z.object({ monto: z.coerce.number().min(0).max(9999999999.99) }), query: empty,
+  body: z.object({ monto: z.coerce.number().min(0).max(99999999.99) }), query: empty,
   params: z.object({ id: z.string().min(1), mes: ym }),
 });
 export const montoVariosMesesSponsorSchema = z.object({
   body: z.object({
     meses: z.array(ym).min(1).max(24).refine((a) => new Set(a).size === a.length, { message: 'Hay meses repetidos' }),
-    monto: z.number().nonnegative().max(9999999999.99),
+    monto: z.number().nonnegative().max(99999999.99),
   }),
   query: empty, params: z.object({ id: z.string().min(1) }),
 });

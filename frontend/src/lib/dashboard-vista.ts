@@ -1,9 +1,9 @@
-/** El dashboard tiene tres vistas: las canchas (fútbol y pádel), el buffet y la academia. */
-export type VistaDashboard = 'canchas' | 'buffet' | 'academia';
+/** El dashboard tiene cuatro vistas: las canchas (fútbol y pádel), el buffet, la academia y el resultado (ingresos menos gastos). */
+export type VistaDashboard = 'canchas' | 'buffet' | 'academia' | 'resultado';
 
 /** Cualquier valor raro de la URL cae en la vista de canchas, que es la de siempre. */
 export function normalizarVista(v: string | undefined): VistaDashboard {
-  return v === 'buffet' || v === 'academia' ? v : 'canchas';
+  return v === 'buffet' || v === 'academia' || v === 'resultado' ? v : 'canchas';
 }
 
 /**
