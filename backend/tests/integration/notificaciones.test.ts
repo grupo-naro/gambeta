@@ -58,7 +58,7 @@ describe('notificaciones', () => {
     expect(r.items.map((i: any) => [i.severidad, i.titulo])).toEqual([['alta', 'Producto agotado'], ['media', 'Stock bajo']]);
     expect(r.items[0].detalle).toBe('Agua · quedan 0 (mínimo 5)');
     expect(r.items[1].detalle).toBe('Coca · quedan 3 (mínimo 5)');
-    expect(r.items[0].href).toBe('/buffet/productos');
+    expect(r.items[0].href).toBe('/buffet');
   });
 
   it('junta todos los tipos, lo más urgente primero, y desaparece al resolverse', async () => {

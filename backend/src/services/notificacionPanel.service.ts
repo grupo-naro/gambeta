@@ -45,7 +45,7 @@ async function stockBajo(): Promise<Notificacion[]> {
     id: `stock:${p.id}`, tipo: 'STOCK_BAJO' as const, severidad: p.stock <= 0 ? 'alta' as const : 'media' as const,
     titulo: p.stock <= 0 ? 'Producto agotado' : 'Stock bajo',
     detalle: `${p.nombre} · quedan ${Math.max(0, p.stock)} (mínimo ${p.stockMinimo})`,
-    href: '/buffet/productos',
+    href: '/buffet',
   }));
 }
 

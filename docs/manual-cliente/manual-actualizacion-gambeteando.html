@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Novedades y manual de uso — Gambeteando</title>
+<style>
+  :root{
+    --verde:#15803d; --verde-claro:#dcfce7; --verde-borde:#86efac;
+    --tinta:#1f2937; --gris:#6b7280; --gris-claro:#f3f4f6; --linea:#e5e7eb;
+    --ambar:#fef3c7; --ambar-borde:#fcd34d; --azul:#dbeafe; --azul-borde:#93c5fd;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{ font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:var(--tinta); line-height:1.55; font-size:11.5pt; margin:0; }
+  h1,h2,h3{ line-height:1.2; color:#111827; }
+  h2{ font-size:20pt; border-bottom:3px solid var(--verde); padding-bottom:6px; margin:0 0 14px; }
+  h3{ font-size:14pt; color:var(--verde); margin:22px 0 6px; }
+  h4{ font-size:12pt; margin:16px 0 4px; }
+  p{ margin:0 0 9px; }
+  ul,ol{ margin:0 0 10px; padding-left:22px; }
+  li{ margin:3px 0; }
+  .pag{ padding:22mm 20mm; }
+  .salto{ page-break-before:always; }
+  .evitar-corte{ page-break-inside:avoid; }
+
+  .portada{ height:247mm; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; background:var(--verde); color:white; padding:20mm; }
+  .portada h1{ color:white; font-size:34pt; margin:0 0 8px; letter-spacing:-.5px; }
+  .portada .sub{ font-size:15pt; opacity:.9; margin-bottom:36px; }
+  .portada .meta{ font-size:11pt; opacity:.85; border-top:1px solid rgba(255,255,255,.4); padding-top:16px; }
+
+  .caja{ border-radius:10px; padding:12px 16px; margin:12px 0; border:1px solid; page-break-inside:avoid; }
+  .tip{ background:var(--verde-claro); border-color:var(--verde-borde); }
+  .imp{ background:var(--ambar); border-color:var(--ambar-borde); }
+  .info{ background:var(--azul); border-color:var(--azul-borde); }
+  .caja .et{ font-weight:700; display:block; margin-bottom:3px; }
+
+  .captura{ border:2px dashed #9ca3af; background:repeating-linear-gradient(45deg,#fafafa,#fafafa 10px,#f3f4f6 10px,#f3f4f6 20px);
+    border-radius:10px; padding:26px 16px; text-align:center; color:var(--gris); font-size:10pt; margin:12px 0; page-break-inside:avoid; }
+  .captura b{ color:#4b5563; }
+
+  .donde{ display:inline-block; background:var(--gris-claro); border:1px solid var(--linea); border-radius:6px; padding:2px 10px; font-size:10.5pt; margin-bottom:8px; }
+  .resumen{ width:100%; border-collapse:collapse; margin:10px 0; font-size:10.5pt; }
+  .resumen th{ background:var(--verde); color:white; text-align:left; padding:7px 10px; }
+  .resumen td{ border-bottom:1px solid var(--linea); padding:7px 10px; vertical-align:top; }
+  .resumen tr:nth-child(even) td{ background:#fafafa; }
+  .nuevo{ display:inline-block; background:var(--verde); color:white; border-radius:5px; font-size:8.5pt; font-weight:700; padding:1px 7px; vertical-align:middle; margin-left:6px; }
+  .mejora{ display:inline-block; background:#2563eb; color:white; border-radius:5px; font-size:8.5pt; font-weight:700; padding:1px 7px; vertical-align:middle; margin-left:6px; }
+  .indice{ columns:2; column-gap:30px; }
+  .indice li{ margin:5px 0; }
+  @page{ size:A4; margin:0; }
+  @media print{ .pag{ padding:18mm 18mm; } }
+</style>
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="portada">
+  <h1>Gambeteando</h1>
+  <div class="sub">Novedades y manual de uso de la actualización</div>
+  <div class="meta">Qué cambió, para qué sirve y cómo se usa, paso a paso<br>Diciembre 2026</div>
+</section>
+
+<!-- ============ RESUMEN ============ -->
+<section class="pag salto">
+  <h2>Qué hay de nuevo</h2>
+  <p>Esta actualización suma herramientas para llevar el control de la plata y del buffet sin planillas aparte. No cambia lo que ya usan todos los días: las reservas, la agenda y la caja siguen funcionando igual. Todo lo nuevo aparece en el mismo panel.</p>
+
+  <table class="resumen">
+    <tr><th style="width:30%">Novedad</th><th>Qué permite</th><th style="width:22%">Dónde está</th></tr>
+    <tr><td><b>Campanita</b> <span class="nuevo">NUEVO</span></td><td>Avisa con un número lo que hay pendiente: pagos de sponsors y productos con poco stock.</td><td>Arriba a la derecha</td></tr>
+    <tr><td><b>Sponsors</b> <span class="nuevo">NUEVO</span></td><td>Cargar cada sponsor con su canon mensual y registrar lo que paga mes a mes. Avisa cuando se acerca o pasó el vencimiento.</td><td>Administración → Sponsors</td></tr>
+    <tr><td><b>Gastos</b> <span class="nuevo">NUEVO</span></td><td>Cargar gastos en pesos o en dólares y ver el total por semana y por mes.</td><td>Administración → Gastos</td></tr>
+    <tr><td><b>Resultado</b> <span class="nuevo">NUEVO</span></td><td>Una pestaña que junta lo que entró, lo que costó la mercadería y lo gastado, y dice cuánto quedó.</td><td>Analíticas → Resultado</td></tr>
+    <tr><td><b>Academia por sector</b> <span class="mejora">MEJORA</span></td><td>Fútbol femenino, fútbol masculino y pádel. Cobro mensual editable mes por mes, y pádel con cobro clase por clase.</td><td>Operación → Academia</td></tr>
+    <tr><td><b>Turnos fijos por mes</b> <span class="mejora">MEJORA</span></td><td>Un turno fijo puede cobrarse por mes (con el monto de cada mes editable). La lista avisa quién debe.</td><td>Programación → Turnos fijos</td></tr>
+    <tr><td><b>Costos y ganancia del buffet</b> <span class="nuevo">NUEVO</span></td><td>Cargar el costo de cada producto y ver cuánto se gana por unidad y en el cierre de caja.</td><td>Operación → Buffet → Catálogo</td></tr>
+    <tr><td><b>Accesorios</b> <span class="nuevo">NUEVO</span></td><td>Paletas, pelotas y otros accesorios con costo y precio de venta, separados de lo que es comida y bebida.</td><td>Operación → Buffet → Catálogo</td></tr>
+    <tr><td><b>Consumo sin cargo</b> <span class="nuevo">NUEVO</span></td><td>Registrar cortesías, regalos y consumo del personal: baja el stock pero no suma a la caja. Con un reporte completo.</td><td>Mostrador y Buffet → Sin cargo</td></tr>
+    <tr><td><b>Descargar en PDF</b> <span class="nuevo">NUEVO</span></td><td>Bajar en PDF el resultado, los gastos del mes, la academia y el consumo sin cargo.</td><td>Botón en cada pantalla</td></tr>
+    <tr><td><b>Plazo de la transferencia</b> <span class="mejora">MEJORA</span></td><td>Una reserva por transferencia espera 45 minutos el comprobante (antes 30), y el plazo se puede cambiar.</td><td>Configuración</td></tr>
+    <tr><td><b>Celular</b> <span class="mejora">MEJORA</span></td><td>En pantalla angosta, "Salir" queda solo con el ícono para que la barra no se vea apretada.</td><td>Barra superior</td></tr>
+  </table>
+
+  <div class="caja info"><span class="et">Quién ve qué</span>
+    Sponsors, gastos, analíticas, la campanita y el reporte de consumo sin cargo son <b>solo para el administrador</b>. La recepción sigue viendo lo de siempre y no ve estas pantallas.</div>
+</section>
+
+<!-- ============ CAMPANITA ============ -->
+<section class="pag salto">
+  <h2>1. La campanita de notificaciones</h2>
+  <span class="donde">Arriba a la derecha, al lado de tu email y de "Salir"</span>
+  <p><b>Para qué sirve:</b> para enterarte de lo que necesita tu atención sin tener que entrar a cada pantalla. Hoy avisa dos cosas: <b>pagos de sponsors</b> vencidos o por vencer, y <b>productos del buffet con poco stock</b>. Más adelante se pueden sumar otros avisos en el mismo lugar.</p>
+
+  <h3>Cómo se usa</h3>
+  <ol>
+    <li>Mirá el número rojo sobre la campana: es la cantidad de avisos pendientes. Si hay 10 o más, muestra <b>9+</b>. Si no hay nada, no muestra número.</li>
+    <li>Tocá la campana: se abre una lista con los 5 avisos más urgentes. Los <b style="color:#b91c1c">rojos</b> son lo más urgente (pagos vencidos, productos agotados); los <b style="color:#b45309">naranjas</b> son avisos previos.</li>
+    <li>Tocá un aviso para ir directo a donde se resuelve (por ejemplo, la pantalla de Sponsors).</li>
+    <li>Tocá <b>"Ver todas"</b> para abrir la página completa de notificaciones, ordenada por tipo.</li>
+  </ol>
+  <div class="captura"><b>Captura sugerida:</b> la barra superior con la campana y el número, y la lista desplegada con tres avisos.</div>
+
+  <div class="caja tip"><span class="et">Los avisos se van solos</span>
+    No hace falta marcarlos como leídos. Cada aviso desaparece cuando lo resolvés: se registra el pago del sponsor, o se carga el stock del producto. La campana se actualiza sola cada minuto.</div>
+  <div class="caja imp"><span class="et">Para que avise el stock bajo</span>
+    Cada producto necesita tener cargado su <b>stock mínimo</b> (en Buffet → Catálogo, al editar el producto). Los productos con mínimo en 0 no generan aviso.</div>
+</section>
+
+<!-- ============ SPONSORS ============ -->
+<section class="pag salto">
+  <h2>2. Sponsors</h2>
+  <span class="donde">Administración → Sponsors</span>
+  <p><b>Para qué sirve:</b> llevar el control de las marcas que le pagan al complejo por publicidad (carteles, camisetas, redes), saber cuánto paga cada una por mes y no olvidarse de cobrarles.</p>
+
+  <h3>Cargar un sponsor</h3>
+  <ol>
+    <li>Entrá a <b>Sponsors</b> y tocá <b>"Nuevo sponsor"</b>.</li>
+    <li>Completá el <b>nombre</b> y, si querés, el contacto y qué recibe a cambio (por ejemplo, "Cartel en la cancha 1").</li>
+    <li>Poné el <b>canon mensual</b> (lo que paga por mes) y el <b>día de vencimiento</b> (del 1 al 28).</li>
+    <li>Elegí el mes en que <b>empieza</b>. Si ya se sabe cuándo termina el contrato, elegí también el mes en que <b>termina</b>.</li>
+    <li>Tocá <b>"Cargar sponsor"</b>.</li>
+  </ol>
+  <div class="captura"><b>Captura sugerida:</b> el formulario "Nuevo sponsor" completo.</div>
+
+  <h3>Registrar un pago</h3>
+  <ol>
+    <li>En la lista, tocá <b>"Cobros por mes"</b> en el sponsor.</li>
+    <li>Vas a ver los meses del contrato, cada uno con su monto y si está pagado, pagado en parte o sin pagar.</li>
+    <li>En el mes que corresponda, ingresá el monto y elegí <b>efectivo</b> o <b>transferencia</b>. Se puede pagar en partes: el sistema no deja cobrar más de lo que falta.</li>
+  </ol>
+  <div class="caja tip"><span class="et">Un mes distinto al canon</span>
+    Si un mes se acordó otro monto (un descuento, por ejemplo), cambiá el monto de ese mes en el mismo diálogo. También se puede dejar en $0 un mes sin cargo. Los meses ya cobrados no cambian si más adelante subís el canon.</div>
+
+  <h3>Los avisos de pago</h3>
+  <ul>
+    <li>El aviso empieza <b>5 días antes</b> del vencimiento y sigue hasta que el mes se paga completo.</li>
+    <li>En la pantalla de Sponsors, arriba, aparece un recuadro amarillo con los <b>pagos pendientes</b> y el total que falta cobrar. Cada línea tiene un botón <b>"Registrar pago"</b>.</li>
+    <li>Los mismos avisos aparecen en la campanita.</li>
+  </ul>
+
+  <h3>Dar de baja un sponsor</h3>
+  <p>Editá el sponsor y poné el mes en que <b>termina</b> el contrato. Un sponsor que ya tiene pagos registrados no se puede eliminar, para no perder el historial; dándolo de baja con fecha de fin alcanza.</p>
+
+  <div class="caja info"><span class="et">En la caja</span>
+    Lo que paga un sponsor aparece en <b>Caja</b> como <b>"Sponsors"</b>, separado de turnos, abonos y academia.</div>
+</section>
+
+<!-- ============ GASTOS ============ -->
+<section class="pag salto">
+  <h2>3. Gastos</h2>
+  <span class="donde">Administración → Gastos</span>
+  <p><b>Para qué sirve:</b> anotar lo que gasta el complejo (luz, limpieza, mantenimiento, compras de equipamiento) y ver cuánto se gastó por semana y por mes, incluso las compras hechas en dólares.</p>
+
+  <h3>Cargar un gasto</h3>
+  <ol>
+    <li>Entrá a <b>Gastos</b> y tocá <b>"Nuevo gasto"</b>.</li>
+    <li>Escribí en qué se gastó (por ejemplo, "Luz del complejo") y la fecha.</li>
+    <li>Elegí la <b>moneda</b>: pesos o dólares.</li>
+    <li>Poné el monto. <b>Si es en dólares</b>, el sistema pide el <b>dólar de compra</b> (cuántos pesos costaba un dólar ese día) y te muestra al instante cuántos pesos son.</li>
+    <li>Tocá <b>"Cargar gasto"</b>.</li>
+  </ol>
+  <div class="captura"><b>Captura sugerida:</b> el formulario de un gasto en dólares, con el cálculo "Son $...".</div>
+
+  <div class="caja tip"><span class="et">El dólar queda guardado en cada gasto</span>
+    Cada gasto en dólares guarda la cotización con la que se cargó. Si después el dólar cambia, los gastos viejos no se modifican. El sistema te sugiere la última cotización usada para ahorrarte tipeo.</div>
+
+  <h3>Cómo leer la pantalla</h3>
+  <ul>
+    <li><b>Arriba:</b> el total del mes en pesos, lo gastado en pesos y lo gastado en dólares. Con "Anterior" y "Siguiente" cambiás de mes.</li>
+    <li><b>Por semana:</b> el total de cada semana, de lunes a domingo. En las semanas que cruzan de un mes al otro, cada mes cuenta solo sus días.</li>
+    <li><b>Mes a mes del año:</b> el total de los 12 meses y del año completo. Tocando un mes, se abre.</li>
+    <li><b>Lista:</b> cada gasto, con botones para <b>editar</b> o <b>eliminar</b>.</li>
+    <li><b>Descargar PDF:</b> baja el detalle del mes que estás viendo.</li>
+  </ul>
+</section>
+
+<!-- ============ ANALITICAS ============ -->
+<section class="pag salto">
+  <h2>4. Analíticas: Resultado y Academia</h2>
+  <span class="donde">Administración → Analíticas (pestañas arriba)</span>
+  <p>Las analíticas ahora tienen cuatro pestañas: <b>Canchas</b>, <b>Buffet</b>, <b>Academia</b> y <b>Resultado</b>. Todas respetan el período que elijas (hoy, esta semana, este mes o fechas a medida).</p>
+
+  <h3>Pestaña Resultado <span class="nuevo">NUEVO</span></h3>
+  <p>Responde la pregunta "¿cuánto me quedó?". Hace esta cuenta:</p>
+  <div class="caja info"><b>Resultado = Ingresos − costo de la mercadería vendida − gastos</b></div>
+  <ul>
+    <li><b>Ingresos:</b> turnos, abonos de fijos, academia, cuotas de socios, eventos, sponsors y las ventas del buffet.</li>
+    <li><b>Buffet:</b> lo vendido, cuánto de eso son accesorios, lo que costó la mercadería y la ganancia.</li>
+    <li><b>Gastos:</b> el total de lo cargado en la pantalla de Gastos para ese período.</li>
+    <li>Si el resultado es negativo, se muestra en rojo.</li>
+    <li>Con <b>"Descargar PDF"</b> te llevás el resumen para guardarlo o enviarlo.</li>
+  </ul>
+  <div class="caja imp"><span class="et">Para que el resultado sea fiel</span>
+    Cargá el <b>costo</b> de todos los productos del buffet. Si se vendieron productos sin costo cargado, la pantalla lo avisa en naranja: esas unidades no restan nada y el resultado sale algo mayor al real. No incluye el mostrador tercero (es una caja aparte) ni los alquileres del buffet.</div>
+  <div class="captura"><b>Captura sugerida:</b> la pestaña Resultado con las tarjetas de Ingresos, Buffet y Gastos.</div>
+
+  <h3>Pestaña Academia <span class="mejora">MEJORA</span></h3>
+  <ul>
+    <li>Una tabla <b>por sector</b> (fútbol femenino, fútbol masculino, pádel y "sin sector") con lo cobrado y lo que se debe de cada uno.</li>
+    <li>El listado de entrenamientos muestra el sector de cada uno. Las clases de pádel cobradas clase por clase figuran como <b>"Clase por clase"</b>, y su deuda se cuenta en clases en lugar de meses.</li>
+  </ul>
+</section>
+
+<!-- ============ ACADEMIA ============ -->
+<section class="pag salto">
+  <h2>5. Academia: sectores y formas de cobro</h2>
+  <span class="donde">Operación → Academia</span>
+  <p><b>Qué cambió:</b> cada clase puede tener un <b>sector</b> y ahora hay dos formas de cobrar: <b>por mes</b> (como siempre) o <b>clase por clase</b> (pensada para pádel, donde cada alumno paga por clase dada).</p>
+
+  <h3>Filtrar por sector</h3>
+  <p>Arriba de la lista hay botones con los sectores (Fútbol femenino, Fútbol masculino, Pádel, Sin sector). Tocá uno para ver solo esas clases.</p>
+
+  <h3>Cargar una clase</h3>
+  <ol>
+    <li>Tocá el botón para agregar una clase y completá cancha, día, horario, nombre y período como siempre.</li>
+    <li>Elegí el <b>sector</b>.</li>
+    <li>En <b>"¿Cómo cobra?"</b> elegí una opción:
+      <ul>
+        <li><b>Por mes:</b> poné el valor mensual. Es lo habitual en fútbol.</li>
+        <li><b>Clase por clase:</b> no se pone valor mensual. Cada clase se cobra por separado. Para esta opción es obligatorio elegir un sector.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <h3>Cobrar por mes (con monto editable)</h3>
+  <ol>
+    <li>En la clase, tocá <b>"Cobros por mes"</b>.</li>
+    <li>Vas a ver los meses, cada uno con su monto. Podés <b>cambiar el monto de un mes</b> (por ejemplo, un descuento en enero) o ponerle el mismo valor a varios meses de una vez.</li>
+    <li>Registrá lo que paga el alumno, en efectivo o transferencia, entero o en partes.</li>
+  </ol>
+
+  <h3>Cobrar clase por clase</h3>
+  <ol>
+    <li>Tocá el botón <b>"Cobro por clase"</b>: se abre la lista de fechas en que se dio la clase.</li>
+    <li>En cada fecha, poné el <b>monto</b> de esa clase.</li>
+    <li>Registrá el pago cuando el alumno paga. Si todavía no pagó, queda como deuda de esa clase.</li>
+  </ol>
+  <div class="caja tip"><span class="et">En la caja y en las analíticas</span>
+    Los pagos de clase por clase cuentan como <b>Academia</b> en la Caja y en las Analíticas, igual que los pagos mensuales.</div>
+  <div class="captura"><b>Captura sugerida:</b> la lista de academia con los botones de sector, y el diálogo "¿Cómo cobra?".</div>
+</section>
+
+<!-- ============ FIJOS ============ -->
+<section class="pag salto">
+  <h2>6. Turnos fijos: cobro por mes</h2>
+  <span class="donde">Programación → Turnos fijos</span>
+  <p><b>Qué cambió:</b> además de cobrar por semana o con un abono único, un turno fijo ahora puede <b>cobrarse por mes</b>. Cada mes tiene su monto, que se puede editar, y la lista avisa quién debe.</p>
+
+  <h3>Crear un turno fijo con cobro por mes</h3>
+  <ol>
+    <li>Tocá el botón para agregar un turno fijo y completá cancha, cliente, día y horario.</li>
+    <li>Elegí cómo se cobra: <b>Por semana</b>, <b>Por mes</b> o <b>Abono único</b>.</li>
+    <li>Si elegís <b>Por mes</b>, poné el <b>valor de cada mes</b> y el <b>período</b> (desde cuándo hasta cuándo). El período es obligatorio en este modo.</li>
+  </ol>
+
+  <h3>Cobrar los meses</h3>
+  <ol>
+    <li>En el turno fijo, tocá <b>"Cobros por mes"</b>.</li>
+    <li>Registrá el pago de cada mes (entero o en partes), en efectivo o transferencia.</li>
+    <li>Podés cambiar el monto de un mes puntual, o dejarlo en $0 si ese mes no se cobra.</li>
+  </ol>
+  <div class="caja info"><span class="et">Los turnos del mes salen en $0</span>
+    En un turno fijo con cobro por mes, los turnos individuales aparecen sin monto, porque lo que se cobra es el mes completo.</div>
+
+  <h3>Ver quién debe</h3>
+  <p>En la lista de turnos fijos, al lado del nombre del cliente aparece una etiqueta naranja <b>"DEBE $100.000 · 2 meses"</b> cuando hay meses sin pagar. Cuenta los meses del período hasta el mes actual (el mes en curso incluido) y no cuenta los meses futuros ni los que están sin cargo. Cuando el cliente se pone al día, la etiqueta desaparece.</p>
+  <div class="captura"><b>Captura sugerida:</b> la lista de turnos fijos con una etiqueta "DEBE".</div>
+
+  <div class="caja imp"><span class="et">Pasar un turno fijo a cobro por semana</span>
+    Es posible, pero <b>no se puede si hay meses ya vencidos con saldo sin cobrar</b>: el sistema avisa cuáles son. Primero hay que cobrarlos, o dejarlos en $0 si se perdonan. Es un cambio de un solo sentido: no se puede volver al cobro por mes.</div>
+</section>
+
+<!-- ============ BUFFET ============ -->
+<section class="pag salto">
+  <h2>7. Buffet: costos, accesorios y consumo sin cargo</h2>
+  <span class="donde">Operación → Buffet</span>
+
+  <h3>Costo y ganancia de cada producto <span class="nuevo">NUEVO</span></h3>
+  <ol>
+    <li>En <b>Buffet → Catálogo</b>, tocá un producto para editarlo (o creá uno nuevo).</li>
+    <li>Completá el campo <b>Costo</b>: lo que te cuesta a vos cada unidad.</li>
+    <li>En la tabla vas a ver las columnas <b>Costo</b> y <b>Ganancia</b> (precio de venta menos costo) de cada producto, y un resumen arriba.</li>
+  </ol>
+  <div class="caja tip"><span class="et">El costo queda guardado en cada venta</span>
+    Si más adelante el costo del producto cambia, las ventas ya hechas no se modifican: la ganancia de cada día se calcula con el costo que tenía ese día.</div>
+  <div class="caja info"><span class="et">Solo para el administrador</span>
+    Los costos y las ganancias no se ven en el mostrador ni al cerrar la caja desde el mostrador. Se ven en el panel del administrador (Catálogo, Cierres y Analíticas).</div>
+
+  <h3>Accesorios (paletas, pelotas) <span class="nuevo">NUEVO</span></h3>
+  <ol>
+    <li>Al crear o editar un producto, marcalo como <b>Accesorio</b>.</li>
+    <li>Cargá su <b>precio de venta</b> y su <b>costo</b>, como cualquier otro producto.</li>
+    <li>En el Catálogo, los botones de filtro te dejan ver solo los accesorios o solo lo de buffet. Los accesorios llevan una marca "Accesorio".</li>
+    <li>En el <b>cierre de caja</b> y en las <b>analíticas</b> se muestra aparte cuánto se vendió en accesorios.</li>
+  </ol>
+  <div class="captura"><b>Captura sugerida:</b> el Catálogo con las columnas de costo y ganancia y los filtros de accesorios.</div>
+</section>
+
+<section class="pag salto">
+  <h2>8. Consumo sin cargo</h2>
+  <span class="donde">Mostrador (para entregar) · Buffet → Sin cargo (para el reporte)</span>
+  <p><b>Para qué sirve:</b> para registrar lo que sale del buffet <b>sin cobrarse</b>: cortesías a un cliente, regalos, premios de torneos, o consumo del personal. Baja el stock como cualquier venta, pero <b>no suma a la caja</b>. Así sabés exactamente qué, cuánto y a quién se regaló.</p>
+
+  <h3>Entregar algo sin cargo (en el mostrador)</h3>
+  <ol>
+    <li>Armá el pedido como una venta normal: tocá los productos que se entregan.</li>
+    <li>En lugar de "Cobrar", tocá el botón violeta <b>"Sin cargo"</b>.</li>
+    <li>Elegí el <b>motivo</b>: Cortesía, Regalo, Consumo del personal u Otro.</li>
+    <li>Si querés, escribí <b>para quién</b> es (nombre del cliente o del equipo) y una <b>nota</b> (por ejemplo, "final del torneo").</li>
+    <li>Tocá <b>"Entregar"</b>. El pedido se vacía y el stock baja.</li>
+  </ol>
+  <div class="caja imp"><span class="et">Requisitos</span>
+    La caja del mostrador tiene que estar <b>abierta</b>. En el mostrador secundario, solo se puede entregar sin cargo lo que tiene asignado, igual que en una venta.</div>
+  <div class="captura"><b>Captura sugerida:</b> el mostrador con el botón "Sin cargo" y el cuadro de motivo.</div>
+
+  <h3>Ver el reporte (en el panel del administrador)</h3>
+  <ol>
+    <li>Entrá a <b>Buffet → Sin cargo</b>.</li>
+    <li>Elegí el rango de fechas y, si querés, un motivo, y tocá <b>"Ver"</b>.</li>
+    <li>Vas a ver: las <b>unidades entregadas</b>, su valor <b>a precio de venta</b> y <b>lo que costaron</b>; el detalle <b>por motivo</b> y <b>por producto</b>; y la lista de cada entrega con fecha, mostrador, para quién y nota.</li>
+    <li><b>"Descargar PDF"</b> baja el reporte con el mismo filtro.</li>
+  </ol>
+  <div class="caja info"><span class="et">En el cierre de caja</span>
+    En <b>Buffet → Cierres</b>, cada cierre muestra una línea <b>"Entregado sin cargo: N unidades"</b>. Esos productos no suman al total vendido, pero sí cuentan como salida de stock en el control de faltantes.</div>
+</section>
+
+<!-- ============ CAJA / PDF / CONFIG ============ -->
+<section class="pag salto">
+  <h2>9. Otros cambios</h2>
+
+  <h3>Caja <span class="mejora">MEJORA</span></h3>
+  <span class="donde">Operación → Caja</span>
+  <p>La caja suma un cuadro nuevo: <b>"Sponsors"</b>, junto a Turnos, Cuotas, Abonos, Eventos y Academia. El total sigue sumando todo.</p>
+
+  <h3>Descargar en PDF <span class="nuevo">NUEVO</span></h3>
+  <p>Hay botón <b>"Descargar PDF"</b> en estas pantallas:</p>
+  <ul>
+    <li><b>Analíticas → Resultado</b> (y también Canchas, Buffet y Academia, como antes).</li>
+    <li><b>Gastos</b>: baja el mes que estás viendo.</li>
+    <li><b>Buffet → Sin cargo</b>: baja el reporte con las fechas y el motivo elegidos.</li>
+  </ul>
+  <p>El archivo se arma en el momento con lo que ves en pantalla y se guarda en la carpeta de descargas del navegador.</p>
+
+  <h3>Plazo para pagar por transferencia <span class="mejora">MEJORA</span></h3>
+  <span class="donde">Administración → Configuración</span>
+  <p>Cuando una persona reserva y elige pagar por transferencia, el horario queda reservado esperando el comprobante. Antes esperaba 30 minutos; ahora espera <b>45</b>. Si pasa ese tiempo sin comprobante, el horario se libera.</p>
+  <ol>
+    <li>Entrá a <b>Configuración</b>.</li>
+    <li>Buscá <b>"Plazo para pagar por transferencia (minutos)"</b>.</li>
+    <li>Poné los minutos que quieras (entre 1 y 1440) y guardá.</li>
+  </ol>
+  <div class="caja info"><span class="et">Mercado Pago no cambia</span>
+    Este plazo es solo para transferencias. Las reservas pagadas con Mercado Pago mantienen su plazo habitual.</div>
+
+  <h3>Uso desde el celular <span class="mejora">MEJORA</span></h3>
+  <p>En pantalla angosta, el botón "Salir" muestra solo el ícono, así la barra superior no queda apretada con la campanita y el email. En pantallas más grandes sigue diciendo "Salir".</p>
+</section>
+
+<!-- ============ GUIA RAPIDA ============ -->
+<section class="pag salto">
+  <h2>10. Guía rápida: ¿qué hago cuando…?</h2>
+  <table class="resumen">
+    <tr><th style="width:42%">Quiero…</th><th>Hago esto</th></tr>
+    <tr><td>Ver qué tengo pendiente</td><td>Tocar la campanita, o entrar a la página de notificaciones con "Ver todas".</td></tr>
+    <tr><td>Registrar lo que pagó un sponsor</td><td>Sponsors → "Cobros por mes" del sponsor → cargar el pago en el mes.</td></tr>
+    <tr><td>Cargar una compra en dólares</td><td>Gastos → "Nuevo gasto" → moneda Dólares → poner el dólar de compra.</td></tr>
+    <tr><td>Saber cuánto me quedó en el mes</td><td>Analíticas → pestaña Resultado → elegir "Este mes".</td></tr>
+    <tr><td>Cobrarle a un alumno de pádel por clase</td><td>Academia → clase de pádel → "Cobro por clase" → poner monto en la fecha y registrar el pago.</td></tr>
+    <tr><td>Cambiar el monto de un mes de la academia</td><td>Academia → "Cobros por mes" → editar el monto de ese mes.</td></tr>
+    <tr><td>Ver quién debe un turno fijo</td><td>Turnos fijos → buscar la etiqueta naranja "DEBE".</td></tr>
+    <tr><td>Cargar el costo de un producto</td><td>Buffet → Catálogo → editar el producto → campo "Costo".</td></tr>
+    <tr><td>Regalar o invitar algo del buffet</td><td>Mostrador → armar el pedido → "Sin cargo" → motivo → "Entregar".</td></tr>
+    <tr><td>Saber cuánto se regaló en el mes</td><td>Buffet → Sin cargo → elegir fechas → "Ver" (o "Descargar PDF").</td></tr>
+    <tr><td>Cambiar cuánto espera una transferencia</td><td>Configuración → "Plazo para pagar por transferencia".</td></tr>
+  </table>
+
+  <h3>Cosas para tener en cuenta</h3>
+  <ul>
+    <li>La campanita avisa de <b>sponsors y stock bajo</b>. Otros avisos se pueden sumar más adelante en el mismo lugar.</li>
+    <li>Las notificaciones y los avisos de sponsors se ven <b>solo dentro del panel</b>: no se envían por WhatsApp.</li>
+    <li>Los reportes se bajan en <b>PDF</b>. No hay descarga en Excel por ahora.</li>
+    <li>El resultado no incluye el mostrador tercero ni los alquileres del buffet, porque son cajas aparte.</li>
+  </ul>
+
+  <div class="caja tip"><span class="et">¿Dudas?</span>
+    Si algo no se ve como lo describe este manual, o querés que sumemos otro aviso o reporte, escribinos y lo vemos.</div>
+</section>
+
+</body>
+</html>
