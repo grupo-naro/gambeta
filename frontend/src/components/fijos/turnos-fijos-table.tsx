@@ -65,6 +65,8 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
   const [seleccion, setSeleccion] = useState<TurnoFijo | null>(null);
   const [cobrosFijoId, setCobrosFijoId] = useState<string | null>(null);
   const [editando, setEditando] = useState<TurnoFijo | null>(null);
+  // Abrir el editor ya en "pasar a cobro por mes" (atajo del menú de un fijo que cobra por semana).
+  const [editandoAMensual, setEditandoAMensual] = useState(false);
   const [semanasDe, setSemanasDe] = useState<TurnoFijo | null>(null);
   const [mesesDe, setMesesDe] = useState<TurnoFijo | null>(null);
   const [pending, start] = useTransition();
@@ -175,7 +177,10 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
               {(seleccion.montoAbono != null || seleccion.montoMensual != null) && (
                 <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => void pasarASemanal(seleccion)}>Pasar a cobro por semana</Button>
               )}
-              <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditando(seleccion); setSeleccion(null); }}>Editar</Button>
+              {seleccion.montoAbono == null && seleccion.montoMensual == null && (
+                <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditandoAMensual(true); setEditando(seleccion); setSeleccion(null); }}>Pasar a cobro por mes</Button>
+              )}
+              <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => { setEditandoAMensual(false); setEditando(seleccion); setSeleccion(null); }}>Editar</Button>
               <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => abrirExcepcion(seleccion)}>Liberar fecha</Button>
               {seleccion.activo && (
                 <Button variant="outline" className="h-11 w-full" disabled={pending} onClick={() => desactivar(seleccion)}>Desactivar</Button>
@@ -189,7 +194,7 @@ export function TurnosFijosTable({ fijos, canchas }: { fijos: TurnoFijo[]; canch
       <SemanasDialog key={semanasDe?.id ?? 'none'} tipo="turnos-fijos" id={semanasDe?.id ?? null} titulo={semanasDe ? `${semanasDe.clienteNombre} · ${semanasDe.cancha?.nombre ?? '—'} · ${DIAS[semanasDe.diaSemana] ?? semanasDe.diaSemana} ${semanasDe.horaInicio}–${semanasDe.horaFin}` : ''} open={semanasDe !== null} onOpenChange={(o) => { if (!o) setSemanasDe(null); }} />
       <MesesBloqueoDialog key={`m-${mesesDe?.id ?? 'none'}`} api={mesesApiFijo} bloqueoId={mesesDe?.id ?? null} titulo={mesesDe ? `${mesesDe.clienteNombre} · ${mesesDe.cancha?.nombre ?? '—'} · ${DIAS[mesesDe.diaSemana] ?? mesesDe.diaSemana} ${mesesDe.horaInicio}–${mesesDe.horaFin}` : ''} open={mesesDe !== null} onOpenChange={(o) => { if (!o) setMesesDe(null); }} />
       <CobrosDialog fijoId={cobrosFijoId} open={cobrosFijoId !== null} onOpenChange={(o) => { if (!o) setCobrosFijoId(null); }} />
-      {editando && <EditarTurnoFijoDialog key={editando.id} turno={editando} canchas={canchas} onClose={() => setEditando(null)} />}
+      {editando && <EditarTurnoFijoDialog key={editando.id + String(editandoAMensual)} turno={editando} pasarAMensualInicial={editandoAMensual} canchas={canchas} onClose={() => setEditando(null)} />}
       <TurnoFijoDialog open={dialogOpen} onOpenChange={setDialogOpen} canchas={canchas} />
       <ExcepcionDialog key={selectedTurno?.id ?? 'none'} open={excepcionOpen} onOpenChange={setExcepcionOpen} turno={selectedTurno} />
     </>

@@ -259,6 +259,13 @@ export const turnoFijoService = {
       }
     }
 
+    // Pasar un fijo que cobraba por semana a cobro por mes: los meses que ya pasaron se cobraron semana a semana, así
+    // que el período arranca este mes o después (si no, aparecería deuda de meses que ya están cobrados).
+    const pasaAMensual = actual.montoMensual == null && nuevo.montoMensual != null;
+    if (pasaAMensual && nuevo.vigenciaDesde!.slice(0, 7) < hoyEnTz(getEnv().TZ_NEGOCIO).slice(0, 7)) {
+      throw BusinessRule('El cobro por mes empieza este mes o después: los meses que ya pasaron se cobraron por semana');
+    }
+
     // Cobro por mes: el período no puede dejar afuera meses con pagos, y cambiar el valor mensual rige desde el
     // mes actual (los meses pasados sin monto propio se congelan con el valor viejo).
     const mesesAFijar: { turnoFijoId: string; mes: Date; monto: number }[] = [];
@@ -303,6 +310,19 @@ export const turnoFijoService = {
         },
       });
       for (const r of obsoletas) await reservaRepo.updateEstado(r.id, 'CANCELADA', tx);
+      if (pasaAMensual) {
+        // Como en cualquier fijo que cobra por mes: los turnos salen en $0 (los paga el mes) y el precio queda en
+        // montoLista. Solo los que vienen y todavía no tienen cobros: lo jugado o ya cobrado por semana no se toca.
+        const obsoletasIds = new Set(obsoletas.map((r) => r.id));
+        const futuros = await tx.reserva.findMany({
+          where: { turnoFijoId: id, fechaInicio: { gte: new Date() }, estado: { in: ['CONFIRMADA', 'ESPERANDO_SENA'] }, cobros: { none: {} } },
+          select: { id: true, monto: true },
+        });
+        for (const r of futuros) {
+          if (obsoletasIds.has(r.id) || Number(r.monto) === 0) continue;
+          await tx.reserva.update({ where: { id: r.id }, data: { monto: 0, montoLista: r.monto } });
+        }
+      }
       return u;
     });
 

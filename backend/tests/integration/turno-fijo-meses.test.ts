@@ -211,9 +211,12 @@ describe('alta y edición', () => {
     expect(r.map((m) => [m.monto, m.propio])).toEqual([[80000, true], [80000, true], [100000, false], [100000, false]]);
   });
 
-  it('no se edita el valor mensual de un fijo que no lo tiene', async () => {
-    await getPrisma().turnoFijo.update({ where: { id: fijoId }, data: { montoMensual: null } });
-    await expect(turnoFijoService.editar(fijoId, { montoMensual: 1000 })).rejects.toThrow(/no cobra por mes/);
+  it('a un fijo que no cobra por mes se le puede poner cobro mensual, pero su período no puede empezar en un mes que ya pasó', async () => {
+    const { hoyEnTz } = await import('../../src/utils/tz.js');
+    const { sumarMeses } = await import('../../src/utils/meses.js');
+    const hoy = hoyEnTz('America/Argentina/Buenos_Aires').slice(0, 7);
+    await getPrisma().turnoFijo.update({ where: { id: fijoId }, data: { montoMensual: null, vigenciaDesde: d(sumarMeses(hoy, -2) + '-01'), vigenciaHasta: d(sumarMeses(hoy, 3) + '-28') } });
+    await expect(turnoFijoService.editar(fijoId, { montoMensual: 1000 })).rejects.toThrow(/este mes o después/);
   });
 });
 

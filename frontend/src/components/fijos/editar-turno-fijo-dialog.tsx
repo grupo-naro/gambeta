@@ -13,6 +13,9 @@ import { errorPeriodoFijo, periodoParaEditar } from '@/lib/fijo-cobro';
 import { previewWhatsapp } from '@/lib/whatsapp';
 import type { Cancha, TurnoFijo } from '@/lib/types';
 
+/** 'YYYY-MM' del mes en curso (hora local del navegador, que es la del complejo). */
+const mesDeHoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 /**
@@ -21,11 +24,13 @@ const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', '
  * van por "Cobros del abono".
  */
 export function EditarTurnoFijoDialog({
-  turno, canchas, onClose,
+  turno, canchas, onClose, pasarAMensualInicial = false,
 }: {
   turno: TurnoFijo;
   canchas: Cancha[];
   onClose: () => void;
+  /** Abre el editor con "Pasar a cobro por mes" ya elegido (solo para fijos que cobran por semana). */
+  pasarAMensualInicial?: boolean;
 }) {
   const tieneAbono = turno.montoAbono != null;
   const tieneMensual = turno.montoMensual != null;
@@ -36,11 +41,14 @@ export function EditarTurnoFijoDialog({
   const [clienteNombre, setClienteNombre] = useState(turno.clienteNombre);
   const [nota, setNota] = useState(turno.nota ?? '');
   const [whatsapp, setWhatsapp] = useState(turno.whatsapp ?? '');
-  const [vigenciaDesde, setVigenciaDesde] = useState(turno.vigenciaDesde ?? '');
+  const [vigenciaDesde, setVigenciaDesde] = useState(() => (pasarAMensualInicial && (turno.vigenciaDesde ?? '').slice(0, 7) < mesDeHoy() ? mesDeHoy() + '-01' : (turno.vigenciaDesde ?? '')));
   const [vigenciaHasta, setVigenciaHasta] = useState(turno.vigenciaHasta ?? '');
   const [montoAbono, setMontoAbono] = useState(turno.montoAbono != null ? String(turno.montoAbono) : '');
   const [montoMensual, setMontoMensual] = useState(turno.montoMensual != null ? String(turno.montoMensual) : '');
+  // Un fijo que cobra por semana puede pasar a cobro por mes: el valor mensual y el período pasan a ser obligatorios.
+  const [pasaAMensual, setPasaAMensual] = useState(pasarAMensualInicial);
   const [pending, start] = useTransition();
+  const esMensual = tieneMensual || pasaAMensual;
 
   function submit() {
     const hi = normalizeHora(horaInicio);
@@ -48,14 +56,14 @@ export function EditarTurnoFijoDialog({
     if (!hi || !hf) { toast.error('Hora inválida. Usá formato 24h, ej: 21:00'); return; }
     const parsed = turnoFijoSchema.safeParse({ canchaId, clienteNombre, whatsapp, diaSemana, horaInicio: hi, horaFin: hf, nota: nota.trim() });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
-    const errPeriodo = errorPeriodoFijo(tieneAbono ? 'mes' : tieneMensual ? 'mensual' : 'semana', vigenciaDesde, vigenciaHasta);
+    const errPeriodo = errorPeriodoFijo(tieneAbono ? 'mes' : esMensual ? 'mensual' : 'semana', vigenciaDesde, vigenciaHasta);
     if (errPeriodo) { toast.error(errPeriodo); return; }
     if (tieneAbono && !(Number(montoAbono) > 0)) { toast.error('Ingresá el monto del abono'); return; }
-    if (tieneMensual && !(Number(montoMensual) > 0)) { toast.error('Ingresá el valor de cada mes'); return; }
+    if (esMensual && !(Number(montoMensual) > 0)) { toast.error('Ingresá el valor de cada mes'); return; }
     start(async () => {
       // El monto solo se manda si el fijo tiene abono (el backend rechaza editarlo si no); el período, siempre.
       const abono = tieneAbono ? { vigenciaDesde, vigenciaHasta, montoAbono: Number(montoAbono) }
-        : tieneMensual ? { vigenciaDesde, vigenciaHasta, montoMensual: Number(montoMensual) }
+        : esMensual ? { vigenciaDesde, vigenciaHasta, montoMensual: Number(montoMensual) }
         : periodoParaEditar(vigenciaDesde, vigenciaHasta);
       const r = await editarTurnoFijo(turno.id, { ...parsed.data, ...abono });
       if (r.ok) {
@@ -174,6 +182,28 @@ export function EditarTurnoFijoDialog({
                   <input id="ef-hasta-s" type="date" value={vigenciaHasta} onChange={(e) => setVigenciaHasta(e.target.value)} className="w-full rounded-md border px-2 py-1.5" />
                 </div>
               </div>
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox" checked={pasaAMensual}
+                  onChange={(e) => {
+                    setPasaAMensual(e.target.checked);
+                    // Sugiere arrancar este mes (el período no puede empezar en un mes que ya pasó).
+                    if (e.target.checked && vigenciaDesde.slice(0, 7) < mesDeHoy()) setVigenciaDesde(mesDeHoy() + '-01');
+                  }}
+                />
+                Pasar a cobro por mes
+              </label>
+              {pasaAMensual && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">
+                    Se cobra un valor fijo por mes y los turnos del mes salen en $0. Elegí el período (obligatorio, desde este mes o un mes futuro). Lo ya cobrado por semana no cambia. Si ya cobraste semanas de este mes, ajustá el monto de ese mes en &quot;Cobros por mes&quot;.
+                  </p>
+                  <div className="space-y-1">
+                    <Label htmlFor="ef-monto-p">Valor de cada mes</Label>
+                    <Input id="ef-monto-p" type="number" min={1} value={montoMensual} onChange={(e) => setMontoMensual(e.target.value)} />
+                  </div>
+                </div>
+              )}
             </div>
           )}
           <p className="text-xs text-muted-foreground">

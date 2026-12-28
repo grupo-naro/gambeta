@@ -41,8 +41,10 @@ export function aplicarEdicion(actual: FijoEditable, cambios: CambiosFijo): Fijo
     throw BusinessRule('Este turno fijo no tiene abono: no se puede editar su monto');
   }
 
-  if (cambios.montoMensual !== undefined && actual.montoMensual == null) {
-    throw BusinessRule('Este turno fijo no cobra por mes: no se puede editar su valor mensual');
+  // Un fijo que cobra por semana puede pasar a cobro por mes mandando el valor mensual (y su período, que se
+  // valida más abajo). Uno con abono no: primero hay que pasarlo a cobro por semana.
+  if (cambios.montoMensual !== undefined && actual.montoMensual == null && actual.montoAbono != null) {
+    throw BusinessRule('Este turno fijo tiene abono: pasalo primero a cobro por semana y después a cobro por mes');
   }
 
   const r: FijoEditable = { ...actual, ...Object.fromEntries(Object.entries(cambios).filter(([, v]) => v !== undefined)) };
