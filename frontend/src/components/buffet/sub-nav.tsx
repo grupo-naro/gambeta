@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 const PAGINAS = [
   { clave: 'catalogo', href: '/buffet', label: 'Catálogo' },
+  { clave: 'deposito', href: '/buffet/deposito', label: 'Depósito' },
   { clave: 'cierres', href: '/buffet/cierres', label: 'Cierres' },
   { clave: 'conciliaciones', href: '/buffet/conciliaciones', label: 'Faltantes' },
   { clave: 'secundario', href: '/buffet/secundario', label: 'Secundario' },

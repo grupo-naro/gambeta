@@ -1,21 +1,17 @@
 import { requireAdmin } from '@/lib/require-admin';
 import { apiFetch } from '@/lib/api';
-import type { ProductoBuffet, MostradorAdmin, MovimientoDeposito } from '@/lib/types';
+import type { ProductoBuffet, MostradorAdmin } from '@/lib/types';
 import { estaBajo, stockTotal } from '@/lib/stock-buffet';
 import { ProductosTable } from '@/components/buffet/productos-table';
-import { DepositoPanel } from '@/components/buffet/deposito-panel';
 import { MostradoresPanel } from '@/components/buffet/mostradores-panel';
 import { SubNavBuffet } from '@/components/buffet/sub-nav';
 
 export default async function BuffetPage() {
   await requireAdmin();
-  const [productos, mostradores, movimientos] = await Promise.all([
+  const [productos, mostradores] = await Promise.all([
     apiFetch<ProductoBuffet[]>('/buffet/productos'),
     apiFetch<MostradorAdmin[]>('/buffet/mostradores'),
-    apiFetch<MovimientoDeposito[]>('/buffet/deposito/movimientos').catch(() => [] as MovimientoDeposito[]),
   ]);
-  // El principal y el secundario venden del catálogo general; el tercero tiene el suyo (su página).
-  const destinos = mostradores.filter((m) => m.activo && m.tipo !== 'TERCERO').map((m) => ({ id: m.id, nombre: m.nombre }));
   const bajos = productos.filter(estaBajo);
   return (
     <div className="space-y-4">
@@ -34,7 +30,6 @@ export default async function BuffetPage() {
         </div>
       )}
 
-      <DepositoPanel productos={productos} destinos={destinos} movimientos={movimientos} />
       <ProductosTable productos={productos} />
 
       <MostradoresPanel mostradores={mostradores} />

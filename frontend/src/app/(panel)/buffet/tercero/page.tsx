@@ -2,7 +2,6 @@ import { requireAdmin } from '@/lib/require-admin';
 import { apiFetch } from '@/lib/api';
 import type { DiaSecundario, ProductoBuffet } from '@/lib/types';
 import { DiarioPuesto } from '@/components/buffet/diario-puesto';
-import { DepositoPanel } from '@/components/buffet/deposito-panel';
 import { ProductosTable } from '@/components/buffet/productos-table';
 
 const TERCERO = 'mostrador-tercero';
@@ -23,7 +22,6 @@ export default async function TerceroPage() {
             Catálogo propio: sus precios y su stock son independientes del principal. Puede repetir un nombre que ya existe en el principal con otro precio.
           </p>
         </div>
-        <DepositoPanel productos={productos} destinos={[{ id: TERCERO, nombre: 'Mostrador tercero' }]} />
         <ProductosTable productos={productos} mostradorId={TERCERO} />
       </section>
     </DiarioPuesto>

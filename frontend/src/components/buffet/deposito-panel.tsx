@@ -105,18 +105,18 @@ function LineasDialog({ modo, open, onOpenChange, productos, destinos }: {
 }
 
 /** Depósito del buffet: la mercadería llega acá y de acá se pasa a cada mostrador. */
-export function DepositoPanel({ productos, destinos, movimientos }: { productos: ProductoBuffet[]; destinos: Destino[]; movimientos?: MovimientoDeposito[] }) {
+export function DepositoPanel({ productos, destinos, movimientos, titulo = 'Depósito' }: { productos: ProductoBuffet[]; destinos: Destino[]; movimientos?: MovimientoDeposito[]; titulo?: string }) {
   const [modo, setModo] = useState<Modo | null>(null);
   const conMercaderia = productos.filter((p) => p.activo && (p.stockDeposito ?? 0) > 0);
   const unidades = conMercaderia.reduce((s, p) => s + (p.stockDeposito ?? 0), 0);
 
   return (
-    <section className="mb-5 rounded-lg border bg-white p-4">
+    <section className="rounded-lg border bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Warehouse aria-hidden className="h-5 w-5 text-neutral-500" />
           <div>
-            <h2 className="font-medium">Depósito</h2>
+            <h2 className="font-medium">{titulo}</h2>
             <p className="text-sm text-neutral-600">{unidades > 0 ? `${unidades} unidades de ${conMercaderia.length} producto${conMercaderia.length === 1 ? '' : 's'} guardadas` : 'No hay mercadería guardada en el depósito.'}</p>
           </div>
         </div>

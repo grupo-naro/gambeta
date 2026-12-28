@@ -12,7 +12,7 @@ import { estaBajo } from '@/lib/stock-buffet';
 import { filtrarPorCategoria, margenProducto, resumenCostos, type CategoriaProducto } from '@/lib/costos-buffet';
 import { filtrarProductos, ordenarProductos } from '@/lib/mostrador-productos';
 import { ProductoDialog } from './producto-dialog';
-import { reponerStock, ajustarStock, ajustarDeposito } from '@/lib/buffet-admin-actions';
+import { reponerStock, ajustarStock } from '@/lib/buffet-admin-actions';
 
 const money = (n: number | string) => '$' + Number(n || 0).toLocaleString('es-AR');
 
@@ -25,8 +25,6 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
   // Ajuste: el total que debería haber (arranca en el stock actual) y por qué se corrige.
   const [totalAjuste, setTotalAjuste] = useState('');
   const [motivoAjuste, setMotivoAjuste] = useState('');
-  // Conteo del depósito: la cantidad exacta que hay guardada.
-  const [totalDeposito, setTotalDeposito] = useState('');
   const [pending, start] = useTransition();
   const [query, setQuery] = useState('');
   const [categoria, setCategoria] = useState<CategoriaProducto | 'todos'>('todos');
@@ -40,7 +38,7 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
 
   function nuevo() { setEditing(null); setDialogOpen(true); }
   function editar(p: ProductoBuffet) { setSeleccion(null); setEditing(p); setDialogOpen(true); }
-  function abrir(p: ProductoBuffet) { setCantidad(''); setTotalAjuste(String(p.stock)); setMotivoAjuste(''); setTotalDeposito(String(p.stockDeposito ?? 0)); setSeleccion(p); }
+  function abrir(p: ProductoBuffet) { setCantidad(''); setTotalAjuste(String(p.stock)); setMotivoAjuste(''); setSeleccion(p); }
 
   function reponer() {
     if (!seleccion) return;
@@ -61,18 +59,6 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
     start(async () => {
       const r = await ajustarStock(seleccion.id, n, motivoAjuste.trim());
       if (r.ok) { toast.success(`Stock ajustado a ${n}`); setSeleccion(null); }
-      else toast.error(r.error);
-    });
-  }
-
-  function contarDeposito() {
-    if (!seleccion) return;
-    const n = Number(totalDeposito);
-    if (totalDeposito.trim() === '' || !Number.isInteger(n) || n < 0) { toast.error('Ingresá un total entero, 0 o más'); return; }
-    if (n === (seleccion.stockDeposito ?? 0)) { toast.error('El total es igual a lo que ya hay en el depósito'); return; }
-    start(async () => {
-      const r = await ajustarDeposito(seleccion.id, n, motivoAjuste.trim());
-      if (r.ok) { toast.success(`Depósito ajustado a ${n}`); setSeleccion(null); }
       else toast.error(r.error);
     });
   }
@@ -112,7 +98,7 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
           <div className="hidden md:block rounded-lg border bg-white">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Nombre</TableHead><TableHead>Código de barras</TableHead><TableHead>Precio</TableHead><TableHead>Costo</TableHead><TableHead>Ganancia</TableHead><TableHead>Stock</TableHead><TableHead>Depósito</TableHead><TableHead>Botonera</TableHead></TableRow>
+                <TableRow><TableHead>Nombre</TableHead><TableHead>Código de barras</TableHead><TableHead>Precio</TableHead><TableHead>Costo</TableHead><TableHead>Ganancia</TableHead><TableHead>Stock</TableHead><TableHead>Botonera</TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {productos.map((p) => {
@@ -130,7 +116,6 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
                           <span className="ml-1 text-xs font-normal text-neutral-500">({p.asignado} en el secundario)</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-neutral-600">{p.stockDeposito ?? 0}</TableCell>
                       <TableCell className="text-neutral-600">{p.enBotonera ? 'Sí' : 'No'}</TableCell>
                     </TableRow>
                   );
@@ -155,7 +140,6 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
                       <span className={bajo ? 'font-medium text-red-600' : ''}>{p.stock}</span>
                       {(p.asignado ?? 0) > 0 && <span className="text-xs text-neutral-500"> ({p.asignado} en el secundario)</span>}
                     </span>
-                    <span className="block"><span className="text-xs text-neutral-500">Depósito</span> {p.stockDeposito ?? 0}</span>
                     <span className="block"><span className="text-xs text-neutral-500">Botonera</span> {p.enBotonera ? 'Sí' : 'No'}</span>
                   </span>
                 </button>
@@ -170,7 +154,7 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
           <SheetContent>
             <SheetHeader>
               <SheetTitle>{seleccion.nombre}</SheetTitle>
-              <p className="text-sm text-neutral-600">{seleccion.codigoBarra || '—'} · {money(seleccion.precio)} · Stock {seleccion.stock} · Depósito {seleccion.stockDeposito ?? 0}</p>
+              <p className="text-sm text-neutral-600">{seleccion.codigoBarra || '—'} · {money(seleccion.precio)} · Stock {seleccion.stock}</p>
             </SheetHeader>
             <div className="flex flex-col gap-3">
               <Button className="h-11 w-full" disabled={pending} onClick={() => editar(seleccion)}>Editar</Button>
@@ -189,14 +173,6 @@ export function ProductosTable({ productos: todos, mostradorId }: { productos: P
                 </div>
                 <Input value={motivoAjuste} onChange={(e) => setMotivoAjuste(e.target.value)} placeholder="Motivo (opcional): conteo, rotura…" />
                 <p className="text-xs text-muted-foreground">Deja el stock en ese número exacto. Queda registrado quién lo cambió y de cuánto a cuánto.</p>
-              </div>
-              <div className="space-y-1 border-t pt-3">
-                <Label htmlFor="pb-deposito">Contar el depósito</Label>
-                <div className="flex gap-2">
-                  <Input id="pb-deposito" type="number" min="0" value={totalDeposito} onChange={(e) => setTotalDeposito(e.target.value)} placeholder="Cantidad real" />
-                  <Button variant="outline" disabled={pending} onClick={contarDeposito}>Ajustar</Button>
-                </div>
-                <p className="text-xs text-muted-foreground">Deja lo guardado en el depósito en ese número exacto (se usa el mismo motivo de arriba). Para ingresar mercadería nueva usá &quot;Ingresar mercadería&quot;.</p>
               </div>
             </div>
           </SheetContent>
