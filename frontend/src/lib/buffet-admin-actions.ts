@@ -69,3 +69,7 @@ export async function pasarDeDeposito(mostradorId: string, items: LineaDeposito[
 export async function ajustarDeposito(id: string, cantidad: number, motivo?: string): Promise<Result> {
   return run(() => apiFetch(`/buffet/productos/${id}/ajustar-deposito`, { method: 'POST', body: JSON.stringify({ cantidad, motivo: motivo || undefined }) }));
 }
+// Vuelve mercadería de un mostrador al depósito.
+export async function devolverAlDeposito(mostradorId: string, items: LineaDeposito[]): Promise<Result> {
+  return run(() => apiFetch('/buffet/deposito/devoluciones', { method: 'POST', body: JSON.stringify({ mostradorId, items }) }));
+}

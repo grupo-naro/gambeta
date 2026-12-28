@@ -14,7 +14,7 @@ import { buffetDepositoService } from '../services/buffetDeposito.service.js';
 import { mostradorService } from '../services/mostrador.service.js';
 import { buffetCuentaService } from '../services/buffetCuenta.service.js';
 import { buffetSecundarioService } from '../services/buffetSecundario.service.js';
-import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, sinCargoSchema, listarSinCargoSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema, ingresoDepositoSchema, trasladoDepositoSchema, ajustarDepositoSchema } from '../validators/buffet.schema.js';
+import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, sinCargoSchema, listarSinCargoSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema, ingresoDepositoSchema, trasladoDepositoSchema, ajustarDepositoSchema, devolucionDepositoSchema } from '../validators/buffet.schema.js';
 import { idParamSchema } from '../validators/reserva.schema.js';
 import { firmarTokenMostrador } from '../utils/mostradorToken.js';
 import { Forbidden, NotFound, Unauthorized } from '../utils/errors.js';
@@ -231,6 +231,12 @@ buffetRoutes.post('/deposito/traslados', authJwt, requireRole('ADMIN'), validate
   try {
     const { mostradorId, items } = (req as any).valid.body;
     res.json(await buffetDepositoService.trasladar(mostradorId, items, (req as any).principal.adminId as string));
+  } catch (e) { next(e); }
+});
+buffetRoutes.post('/deposito/devoluciones', authJwt, requireRole('ADMIN'), validate(devolucionDepositoSchema), async (req, res, next) => {
+  try {
+    const { mostradorId, items } = (req as any).valid.body;
+    res.json(await buffetDepositoService.devolver(mostradorId, items, (req as any).principal.adminId as string));
   } catch (e) { next(e); }
 });
 buffetRoutes.get('/deposito/movimientos', authJwt, requireRole('ADMIN'), async (_req, res, next) => {

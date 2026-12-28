@@ -337,7 +337,7 @@ export interface RendirCuentaResultado { cuenta: CuentaBuffet; ticketId: string;
 
 /** Un movimiento del depósito: entra mercadería (camión), se pasa a un mostrador o se corrige un conteo. */
 export interface MovimientoDeposito {
-  id: string; tipo: 'INGRESO' | 'TRASLADO' | 'AJUSTE'; producto: string;
+  id: string; tipo: 'INGRESO' | 'TRASLADO' | 'DEVOLUCION' | 'AJUSTE'; producto: string;
   /** Cambio en el depósito: positivo entra, negativo sale. */
   cantidad: number; destino: string | null; nota: string | null; creadoEn: string;
 }

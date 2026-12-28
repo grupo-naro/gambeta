@@ -532,6 +532,8 @@ model ProductoBuffet {
 enum TipoMovimientoDeposito {
   INGRESO
   TRASLADO
+  /// Vuelve del mostrador al depósito (`destinoMostradorId` es de dónde vuelve).
+  DEVOLUCION
   AJUSTE
 }
 

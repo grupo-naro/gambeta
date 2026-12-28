@@ -157,6 +157,7 @@ export const trasladoDepositoSchema = z.object({
   body: z.object({ mostradorId: z.string().min(1), items: lineasDeposito }),
   query: empty, params: empty,
 });
+export const devolucionDepositoSchema = trasladoDepositoSchema;
 export const ajustarDepositoSchema = z.object({
   body: z.object({ cantidad: z.coerce.number().int().nonnegative(), motivo: z.string().trim().max(200).optional() }),
   query: empty, params: idParam,

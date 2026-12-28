@@ -171,3 +171,63 @@ describe('depósito en el catálogo y en los avisos', () => {
     expect(await avisos()).toHaveLength(0);
   });
 });
+
+describe('depósito: devolver de un mostrador al depósito', () => {
+  const devolver = (mostradorId: string, items: { productoId: string; cantidad: number }[]) =>
+    auth(supertest(app).post('/buffet/deposito/devoluciones')).send({ mostradorId, items });
+  const cupo = async (mostradorId: string, productoId: string) =>
+    (await getPrisma().stockMostrador.findUnique({ where: { mostradorId_productoId: { mostradorId, productoId } } }))?.cantidad ?? 0;
+
+  it('es solo del administrador', async () => {
+    expect((await auth(supertest(app).post('/buffet/deposito/devoluciones'), tokenRecep).send({})).status).toBe(403);
+  });
+
+  it('del principal: baja el stock y sube el depósito', async () => {
+    const r = await devolver('mostrador-principal', [{ productoId: cocaId, cantidad: 4 }]);
+    expect(r.status).toBe(200);
+    expect(await prod(cocaId)).toMatchObject({ stock: 6, stockDeposito: 4 });
+  });
+
+  it('del principal no se puede sacar lo que está asignado al secundario', async () => {
+    await getPrisma().stockMostrador.create({ data: { mostradorId: 'mostrador-secundario', productoId: cocaId, cantidad: 7 } });
+    // stock 10, 7 asignados al secundario: al principal le quedan 3
+    const r = await devolver('mostrador-principal', [{ productoId: cocaId, cantidad: 4 }]);
+    expect(r.status).toBe(422);
+    expect(r.body.error.message).toMatch(/solo hay 3 de Coca/);
+    expect((await devolver('mostrador-principal', [{ productoId: cocaId, cantidad: 3 }])).status).toBe(200);
+    expect(await prod(cocaId)).toMatchObject({ stock: 7, stockDeposito: 3 });
+  });
+
+  it('del secundario: baja su cupo y el stock total, y deja la devolución registrada', async () => {
+    await getPrisma().stockMostrador.create({ data: { mostradorId: 'mostrador-secundario', productoId: cocaId, cantidad: 6 } });
+    const r = await devolver('mostrador-secundario', [{ productoId: cocaId, cantidad: 4 }]);
+    expect(r.status).toBe(200);
+    expect(await cupo('mostrador-secundario', cocaId)).toBe(2);
+    expect(await prod(cocaId)).toMatchObject({ stock: 6, stockDeposito: 4 });
+    const e = await getPrisma().entregaMostrador.findMany({ where: { mostradorId: 'mostrador-secundario' }, include: { lineas: true } });
+    expect(e.flatMap((x) => x.lineas)).toMatchObject([{ productoId: cocaId, cantidad: -4 }]);
+  });
+
+  it('del secundario no puede devolver más de lo que tiene', async () => {
+    await getPrisma().stockMostrador.create({ data: { mostradorId: 'mostrador-secundario', productoId: cocaId, cantidad: 2 } });
+    const r = await devolver('mostrador-secundario', [{ productoId: cocaId, cantidad: 3 }]);
+    expect(r.status).toBe(422);
+    expect(await prod(cocaId)).toMatchObject({ stock: 10, stockDeposito: 0 });
+  });
+
+  it('del tercero: solo productos suyos', async () => {
+    const propio = await getPrisma().productoBuffet.create({ data: { nombre: 'Gaseosa tercero', precio: 1500, stock: 5, mostradorId: 'mostrador-tercero' } });
+    expect((await devolver('mostrador-tercero', [{ productoId: propio.id, cantidad: 2 }])).status).toBe(200);
+    expect(await prod(propio.id)).toMatchObject({ stock: 3, stockDeposito: 2 });
+    expect((await devolver('mostrador-tercero', [{ productoId: cocaId, cantidad: 1 }])).status).toBe(422);
+  });
+
+  it('es todo o nada y queda en el historial', async () => {
+    const r = await devolver('mostrador-principal', [{ productoId: cocaId, cantidad: 2 }, { productoId: aguaId, cantidad: 5 }]);
+    expect(r.status).toBe(422);
+    expect(await prod(cocaId)).toMatchObject({ stock: 10, stockDeposito: 0 });
+    await devolver('mostrador-principal', [{ productoId: cocaId, cantidad: 2 }]);
+    const l = (await auth(supertest(app).get('/buffet/deposito/movimientos'))).body;
+    expect(l[0]).toMatchObject({ tipo: 'DEVOLUCION', producto: 'Coca', cantidad: 2, destino: 'Principal' });
+  });
+});
