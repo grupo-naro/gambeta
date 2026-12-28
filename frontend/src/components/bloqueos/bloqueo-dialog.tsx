@@ -11,6 +11,7 @@ import type { Bloqueo, Cancha } from '@/lib/types';
 import { bloqueoSchema } from '@/lib/validators';
 import { crearBloqueo, editarBloqueo } from '@/lib/bloqueos-actions';
 import { registrarCobroBloqueo } from '@/lib/cobros-actions';
+import { precioPartido, valorSugerido, MOTIVOS_POR_PARTIDO, type TarifaPartido } from '@/lib/tarifas-partido';
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MOTIVOS = [
@@ -24,11 +25,14 @@ export function BloqueoDialog({
   open,
   onOpenChange,
   canchas,
+  tarifas = [],
   bloqueo,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   canchas: Cancha[];
+  /** Precios por partido (torneo/liga y cancha abierta): completan el valor del evento. */
+  tarifas?: TarifaPartido[];
   /** Si viene, el diálogo edita este bloqueo (el padre lo monta con key={id}, así el estado arranca con sus datos). */
   bloqueo?: Bloqueo;
 }) {
@@ -47,6 +51,16 @@ export function BloqueoDialog({
   // Evento con plata (cumpleaños): valor total y seña cobrada ahora. Vacío = bloqueo sin plata.
   const [valor, setValor] = useState(bloqueo?.valor != null ? String(bloqueo.valor) : '');
   const [sena, setSena] = useState('');
+  // Torneo/liga y cancha abierta se cobran por partido: partidos × precio de la lista completa el valor (editable).
+  const [partidos, setPartidos] = useState('');
+  const porPartido = (MOTIVOS_POR_PARTIDO as readonly string[]).includes(motivo);
+  const canchaSel = canchas.find((c) => c.id === canchaId);
+  const precio = porPartido && canchaSel ? precioPartido(tarifas, motivo, canchaSel) : null;
+  function sugerir(p: string, m: string, cId: string) {
+    const c = canchas.find((x) => x.id === cId);
+    const v = c && (MOTIVOS_POR_PARTIDO as readonly string[]).includes(m) ? valorSugerido(precioPartido(tarifas, m, c), Number(p)) : null;
+    if (v != null) setValor(String(v));
+  }
   const [medioPago, setMedioPago] = useState<'EFECTIVO' | 'TRANSFERENCIA'>('EFECTIVO');
   const [pending, start] = useTransition();
 
@@ -65,6 +79,7 @@ export function BloqueoDialog({
       setNota('');
       setValor('');
       setSena('');
+      setPartidos('');
       setMedioPago('EFECTIVO');
     }
     onOpenChange(nextOpen);
@@ -126,13 +141,13 @@ export function BloqueoDialog({
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="bl-cancha">Cancha</Label>
-            <select id="bl-cancha" value={canchaId} onChange={(e) => setCanchaId(e.target.value)} className="w-full rounded-md border px-2 py-1.5">
+            <select id="bl-cancha" value={canchaId} onChange={(e) => { setCanchaId(e.target.value); sugerir(partidos, motivo, e.target.value); }} className="w-full rounded-md border px-2 py-1.5">
               {canchas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </div>
           <div className="space-y-1">
             <Label htmlFor="bl-motivo">Motivo</Label>
-            <select id="bl-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full rounded-md border px-2 py-1.5">
+            <select id="bl-motivo" value={motivo} onChange={(e) => { setMotivo(e.target.value); sugerir(partidos, e.target.value, canchaId); }} className="w-full rounded-md border px-2 py-1.5">
               {MOTIVOS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
@@ -184,6 +199,17 @@ export function BloqueoDialog({
           {tipo === 'puntual' && (
             <div className="space-y-3 rounded-lg border bg-neutral-50 p-3">
               <p className="text-xs text-muted-foreground">Si es un evento que se cobra (ej. cumpleaños), cargá el valor y la seña. El resto se cobra ese día y todo entra en la caja.</p>
+              {porPartido && (
+                <div className="space-y-1">
+                  <Label htmlFor="bl-partidos">Cantidad de partidos</Label>
+                  <Input id="bl-partidos" type="number" min="1" step="1" value={partidos} onChange={(e) => { setPartidos(e.target.value); sugerir(e.target.value, motivo, canchaId); }} placeholder="4" />
+                  <p className="text-xs text-muted-foreground">
+                    {precio != null
+                      ? `Precio por partido: $${precio.toLocaleString('es-AR')}. El valor se completa solo y lo podés corregir.`
+                      : 'No hay precio por partido cargado para esta cancha (Configuración → Precios por partido). Cargá el valor a mano.'}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="bl-valor">Valor del evento (opcional)</Label>

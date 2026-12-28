@@ -175,6 +175,20 @@ enum MotivoBloqueo {
   OTRO
 }
 
+/// Precio por partido de un torneo, liga o cancha abierta, por deporte y tamaño de cancha. `jugadores` 0 = vale para
+/// cualquier tamaño de ese deporte; un tamaño puntual (ej. la cancha de 9) tiene prioridad sobre el 0.
+/// Es una guía para completar el valor de un evento al cargarlo: el valor final se puede corregir a mano.
+model TarifaPartido {
+  id        String        @id @default(cuid())
+  motivo    MotivoBloqueo
+  tipo      String
+  jugadores Int           @default(0)
+  monto     Decimal       @db.Decimal(10, 2)
+  creadoEn  DateTime      @default(now())
+
+  @@unique([motivo, tipo, jugadores])
+}
+
 /// Sector de la academia al que pertenece una clase (entrenamiento recurrente).
 enum SectorAcademia {
   FUTBOL_FEMENINO

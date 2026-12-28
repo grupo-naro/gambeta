@@ -21,6 +21,7 @@ import { suscripcionRoutes } from './suscripcion.routes.js';
 import { alquilerRoutes } from './alquiler.routes.js';
 import { gastoRoutes } from './gasto.routes.js';
 import { sponsorRoutes } from './sponsor.routes.js';
+import { tarifaPartidoRoutes } from './tarifaPartido.routes.js';
 import { notificacionRoutes } from './notificacion.routes.js';
 import { visitaRoutes } from './visita.routes.js';
 
@@ -47,5 +48,6 @@ apiRouter.use('/suscripciones', suscripcionRoutes);
 apiRouter.use('/alquileres', alquilerRoutes);
 apiRouter.use('/gastos', gastoRoutes);
 apiRouter.use('/sponsors', sponsorRoutes);
+apiRouter.use('/tarifas-partido', tarifaPartidoRoutes);
 apiRouter.use('/notificaciones', notificacionRoutes);
 apiRouter.use('/visitas', visitaRoutes);

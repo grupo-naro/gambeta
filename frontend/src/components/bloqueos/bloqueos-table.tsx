@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm';
 import type { Bloqueo, Cancha } from '@/lib/types';
 import { BloqueoDialog } from './bloqueo-dialog';
+import type { TarifaPartido } from '@/lib/tarifas-partido';
 import { ExcepcionBloqueoDialog } from './excepcion-bloqueo-dialog';
 import { eliminarBloqueo } from '@/lib/bloqueos-actions';
 import { CobrosDialog } from '@/components/reservas/cobros-dialog';
@@ -18,7 +19,7 @@ const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MOTIVO_LABEL: Record<string, string> = { TORNEO: 'Torneo', ENTRENAMIENTO: 'Entrenamiento', MANTENIMIENTO: 'Mantenimiento', CANCHA_ABIERTA: 'Cancha abierta', OTRO: 'Otro' };
 
-export function BloqueosTable({ bloqueos, canchas }: { bloqueos: Bloqueo[]; canchas: Cancha[] }) {
+export function BloqueosTable({ bloqueos, canchas, tarifas = [] }: { bloqueos: Bloqueo[]; canchas: Cancha[]; tarifas?: TarifaPartido[] }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [seleccion, setSeleccion] = useState<Bloqueo | null>(null);
   const [excepcionOpen, setExcepcionOpen] = useState(false);
@@ -125,11 +126,11 @@ export function BloqueosTable({ bloqueos, canchas }: { bloqueos: Bloqueo[]; canc
         )}
       </Sheet>
 
-      {editando && <BloqueoDialog key={editando.id} bloqueo={editando} open onOpenChange={(o) => { if (!o) setEditando(null); }} canchas={canchas} />}
+      {editando && <BloqueoDialog key={editando.id} bloqueo={editando} open onOpenChange={(o) => { if (!o) setEditando(null); }} canchas={canchas} tarifas={tarifas} />}
       <SemanasDialog key={semanasDe?.id ?? 'none'} tipo="bloqueos" id={semanasDe?.id ?? null} titulo={semanasDe ? `${semanasDe.cancha?.nombre ?? 'Cancha'} · ${MOTIVO_LABEL[semanasDe.motivo] ?? semanasDe.motivo}${semanasDe.nota ? ` · ${semanasDe.nota}` : ''} · ${DIAS[semanasDe.diaSemana ?? 0]} ${semanasDe.horaInicio}–${semanasDe.horaFin}` : ''} open={semanasDe !== null} onOpenChange={(o) => { if (!o) setSemanasDe(null); }} />
       <CobrosDialog bloqueoId={cobrosId} open={cobrosId !== null} onOpenChange={(o) => { if (!o) setCobrosId(null); }} />
       <ExcepcionBloqueoDialog key={bloqueoExc?.id ?? 'none'} open={excepcionOpen} onOpenChange={setExcepcionOpen} bloqueo={bloqueoExc} />
-      <BloqueoDialog open={dialogOpen} onOpenChange={setDialogOpen} canchas={canchas} />
+      <BloqueoDialog open={dialogOpen} onOpenChange={setDialogOpen} canchas={canchas} tarifas={tarifas} />
     </>
   );
 }
