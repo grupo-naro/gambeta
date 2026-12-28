@@ -17,11 +17,9 @@ import { colorDeCancha, nombreCancha } from '@/lib/calendario';
 import { coincideConFiltro, deporteDe, deportesDe } from '@/lib/hoy-filtro';
 import { tipoLabel } from '@/lib/canchas-catalogo';
 import { cn } from '@/lib/utils';
-import type { AgendaDia, CajaReporte, Cancha, Reserva } from '@/lib/types';
+import type { AgendaDia, Cancha, Reserva } from '@/lib/types';
 
-const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
-
-export function AgendaHoy({ agenda, canchas, fecha, totalCobrado, porMedio, senaMontoFijo }: { agenda: AgendaDia; canchas: Cancha[]; fecha: string; totalCobrado: number; porMedio: CajaReporte['porMedio']; senaMontoFijo: number }) {
+export function AgendaHoy({ agenda, canchas, fecha, senaMontoFijo }: { agenda: AgendaDia; canchas: Cancha[]; fecha: string; senaMontoFijo: number }) {
   const router = useRouter();
   const [seleccion, setSeleccion] = useState<Reserva | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -65,12 +63,6 @@ export function AgendaHoy({ agenda, canchas, fecha, totalCobrado, porMedio, sena
           <div>
             <h1 className="text-xl font-semibold tracking-tight">{esHoy(fecha) ? 'Hoy' : 'Agenda'}</h1>
             <p className="text-sm capitalize text-neutral-600">{fmtFechaLarga(fecha)}</p>
-          </div>
-          <div className="shrink-0 rounded-xl bg-emerald-50 px-3 py-2 text-right ring-1 ring-inset ring-emerald-600/20">
-            <p className="text-xs font-medium text-emerald-700">Cobrado</p>
-            <p className="text-lg font-semibold leading-tight text-emerald-800 tabular-nums">{money(totalCobrado)}</p>
-            <p className="mt-0.5 text-xs text-emerald-700 tabular-nums">Efectivo {money(porMedio.EFECTIVO)}</p>
-            <p className="text-xs text-emerald-700 tabular-nums">Transferencia {money(porMedio.TRANSFERENCIA)}</p>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
