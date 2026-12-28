@@ -1,12 +1,13 @@
 /** Lo mínimo que hace falta para decidir si hay que reponer. */
-type ConStock = { stock: number; asignado?: number; stockMinimo: number; activo: boolean };
+type ConStock = { stock: number; stockDeposito?: number; asignado?: number; stockMinimo: number; activo: boolean };
 
 /**
  * Todo lo que hay en el complejo. `stock` ya es el total: lo asignado al secundario es un cupo
- * DENTRO de ese número (entregar no descuenta, vender sí), así que no se le suma.
+ * DENTRO de ese número (entregar no descuenta, vender sí), así que no se le suma. Lo que está en el
+ * depósito sí se suma: es mercadería ya comprada que todavía no pasó a ningún mostrador.
  */
 export function stockTotal(p: ConStock): number {
-  return p.stock;
+  return p.stock + (p.stockDeposito ?? 0);
 }
 
 /**

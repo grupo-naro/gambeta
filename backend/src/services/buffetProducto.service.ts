@@ -11,6 +11,8 @@ export interface ProductoDTO {
   costo: number | null;
   categoria: 'BUFFET' | 'ACCESORIO';
   stock: number;
+  /** Mercadería guardada en el depósito, sin pasar a un mostrador. Solo lo ve el admin. */
+  stockDeposito: number;
   stockMinimo: number;
   enBotonera: boolean;
   orden: number;
@@ -23,7 +25,7 @@ export interface ProductoDTO {
 
 const toDTO = (p: {
   id: string; nombre: string; codigoBarra: string | null; precio: unknown; costo: unknown; categoria: 'BUFFET' | 'ACCESORIO';
-  stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean; mostradorId: string | null;
+  stock: number; stockDeposito: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean; mostradorId: string | null;
 }): ProductoDTO => ({ ...p, precio: Number(p.precio), costo: p.costo == null ? null : Number(p.costo) });
 
 /**
@@ -37,13 +39,13 @@ async function catalogoDe(mostradorId?: string): Promise<string | null> {
 }
 
 export const buffetProductoService = {
-  async listBotonera(mostradorId?: string): Promise<Omit<ProductoDTO, 'costo'>[]> {
+  async listBotonera(mostradorId?: string): Promise<Omit<ProductoDTO, 'costo' | 'stockDeposito'>[]> {
     const rows = await prisma.productoBuffet.findMany({
       where: { activo: true, enBotonera: true, mostradorId: await catalogoDe(mostradorId) },
       orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
     });
     // El mostrador cobra y repone: el costo del producto no es para él.
-    return rows.map((r) => { const { costo: _costo, ...sinCosto } = toDTO(r); return sinCosto; });
+    return rows.map((r) => { const { costo: _costo, stockDeposito: _deposito, ...publico } = toDTO(r); return publico; });
   },
 
   /** Cupo asignado al secundario por producto (lo que el total tiene "reservado" para él). */
@@ -78,7 +80,7 @@ export const buffetProductoService = {
 
   async crear(input: {
     nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null; categoria?: 'BUFFET' | 'ACCESORIO';
-    stock?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
+    stock?: number; stockDeposito?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
     /** Solo el tercero tiene catálogo propio; sin esto, el producto es del general. */
     mostradorId?: string | null;
   }): Promise<ProductoDTO> {
@@ -97,6 +99,7 @@ export const buffetProductoService = {
           costo: input.costo ?? null,
           categoria: input.categoria ?? 'BUFFET',
           stock: input.stock ?? 0,
+          stockDeposito: input.stockDeposito ?? 0,
           stockMinimo: input.stockMinimo ?? 0,
           enBotonera: input.enBotonera ?? false,
           orden: input.orden ?? 0,
@@ -104,6 +107,9 @@ export const buffetProductoService = {
           mostradorId: catalogo,
         },
       });
+      if (creado.stockDeposito > 0) {
+        await prisma.movimientoDeposito.create({ data: { productoId: creado.id, tipo: 'INGRESO', cantidad: creado.stockDeposito, nota: 'Carga inicial del producto' } });
+      }
       return toDTO(creado);
     } catch (e: any) {
       if (e?.code === 'P2002') throw Conflict('Ya existe un producto con ese código de barras');

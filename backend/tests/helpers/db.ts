@@ -38,6 +38,7 @@ export async function resetTables(): Promise<void> {
     p.ticketBuffet.deleteMany(),
     p.cajaBuffet.deleteMany(),
     p.stockMostrador.deleteMany(),
+    p.movimientoDeposito.deleteMany(),
     p.productoBuffet.deleteMany(),
     p.mostrador.deleteMany(),
     p.gasto.deleteMany(),

@@ -501,7 +501,10 @@ model ProductoBuffet {
   /// Lo que le cuesta al complejo cada unidad. null = todavía sin cargar.
   costo            Decimal?                @db.Decimal(10, 2)
   categoria        CategoriaProducto       @default(BUFFET)
+  /// Lo que está en los mostradores (el total del complejo menos el depósito).
   stock            Int                     @default(0)
+  /// Mercadería guardada en el depósito, todavía sin pasar a ningún mostrador.
+  stockDeposito    Int                     @default(0)
   stockMinimo      Int                     @default(0)
   enBotonera       Boolean                 @default(false)
   orden            Int                     @default(0)
@@ -512,6 +515,7 @@ model ProductoBuffet {
   entregas         EntregaMostradorLinea[]
   conteosCierre    ConteoCierreLinea[]
   sinCargo         ConsumoSinCargoLinea[]
+  movimientosDeposito MovimientoDeposito[]
 
   /// Catálogo al que pertenece. null = el general (principal y secundario); si no, el id del
   /// mostrador dueño (hoy solo el tercero, que tiene sus propios productos, precios y stock).
@@ -523,6 +527,30 @@ model ProductoBuffet {
   /// considera igual a otro NULL: ahí lo controla el servicio.)
   @@unique([codigoBarra, mostradorId])
   @@index([mostradorId])
+}
+
+enum TipoMovimientoDeposito {
+  INGRESO
+  TRASLADO
+  AJUSTE
+}
+
+/// Historial del depósito: lo que entra (un camión), lo que se pasa a un mostrador y los conteos.
+/// `cantidad` es el cambio en el depósito: positivo entra, negativo sale.
+model MovimientoDeposito {
+  id                String                   @id @default(cuid())
+  productoId        String
+  producto          ProductoBuffet           @relation(fields: [productoId], references: [id])
+  tipo              TipoMovimientoDeposito
+  cantidad          Int
+  /// Mostrador al que se pasó la mercadería (solo en TRASLADO).
+  destinoMostradorId String?
+  nota              String?
+  adminId           String?
+  creadoEn          DateTime                 @default(now())
+
+  @@index([creadoEn])
+  @@index([productoId])
 }
 
 enum TipoMostrador {

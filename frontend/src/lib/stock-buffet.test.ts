@@ -14,6 +14,21 @@ describe('stockTotal', () => {
   });
 });
 
+describe('con depósito', () => {
+  const conDeposito = (stock: number, stockDeposito: number, stockMinimo: number) =>
+    ({ stock, stockDeposito, stockMinimo, activo: true }) as Parameters<typeof estaBajo>[0];
+
+  it('el total suma lo que hay en los mostradores y en el depósito', () => {
+    expect(stockTotal(conDeposito(4, 30, 6))).toBe(34);
+  });
+  it('no avisa si el mostrador está vacío pero el depósito tiene para reponer', () => {
+    expect(estaBajo(conDeposito(0, 30, 6))).toBe(false);
+  });
+  it('avisa si entre mostradores y depósito no alcanza', () => {
+    expect(estaBajo(conDeposito(2, 3, 6))).toBe(true);
+  });
+});
+
 describe('estaBajo', () => {
   it('NO avisa si el total alcanza, aunque casi todo esté asignado al secundario', () => {
     // 20 unidades en el complejo, 15 en el cupo del otro mostrador: ya se compraron.

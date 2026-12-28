@@ -40,8 +40,10 @@ async function sponsors(): Promise<Notificacion[]> {
 
 /** Productos activos con stock mínimo cargado y stock en o por debajo de él. El agotado es más urgente. */
 async function stockBajo(): Promise<Notificacion[]> {
-  const rows = await prisma.productoBuffet.findMany({ where: { activo: true, stockMinimo: { gt: 0 } }, select: { id: true, nombre: true, stock: true, stockMinimo: true }, orderBy: { nombre: 'asc' } });
-  return rows.filter((p) => p.stock <= p.stockMinimo).map((p) => ({
+  const rows = await prisma.productoBuffet.findMany({ where: { activo: true, stockMinimo: { gt: 0 } }, select: { id: true, nombre: true, stock: true, stockDeposito: true, stockMinimo: true }, orderBy: { nombre: 'asc' } });
+  // Lo que hay en el depósito también cuenta: si hay para reponer, no hace falta comprar.
+  const conTotal = rows.map((r) => ({ ...r, stock: r.stock + r.stockDeposito }));
+  return conTotal.filter((p) => p.stock <= p.stockMinimo).map((p) => ({
     id: `stock:${p.id}`, tipo: 'STOCK_BAJO' as const, severidad: p.stock <= 0 ? 'alta' as const : 'media' as const,
     titulo: p.stock <= 0 ? 'Producto agotado' : 'Stock bajo',
     detalle: `${p.nombre} · quedan ${Math.max(0, p.stock)} (mínimo ${p.stockMinimo})`,

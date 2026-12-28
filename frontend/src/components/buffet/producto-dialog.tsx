@@ -26,6 +26,7 @@ export function ProductoDialog({
   const [categoria, setCategoria] = useState<'BUFFET' | 'ACCESORIO'>(producto?.categoria ?? 'BUFFET');
   const [costo, setCosto] = useState(producto?.costo != null ? String(producto.costo) : '');
   const [stockInicial, setStockInicial] = useState('0');
+  const [enDeposito, setEnDeposito] = useState('0');
   const [stockMinimo, setStockMinimo] = useState(producto ? String(producto.stockMinimo) : '5');
   const [enBotonera, setEnBotonera] = useState(producto?.enBotonera ?? true);
   const [activo, setActivo] = useState(producto?.activo ?? true);
@@ -40,6 +41,7 @@ export function ProductoDialog({
       setCosto(producto?.costo != null ? String(producto.costo) : '');
       setCategoria(producto?.categoria ?? 'BUFFET');
       setStockInicial('0');
+      setEnDeposito('0');
       setStockMinimo(producto ? String(producto.stockMinimo) : '5');
       setEnBotonera(producto?.enBotonera ?? true);
       setActivo(producto?.activo ?? true);
@@ -64,7 +66,7 @@ export function ProductoDialog({
       stockMinimo: stockMinimoNum,
       enBotonera,
       activo,
-      ...(editing ? {} : { stock: Number(stockInicial) || 0, ...(mostradorId ? { mostradorId } : {}) }),
+      ...(editing ? {} : { stock: Number(stockInicial) || 0, stockDeposito: Number(enDeposito) || 0, ...(mostradorId ? { mostradorId } : {}) }),
     };
     start(async () => {
       const r = editing ? await actualizarProducto(producto!.id, input) : await crearProducto(input);
@@ -107,8 +109,15 @@ export function ProductoDialog({
           </div>
           {!editing && (
             <div className="space-y-1">
-              <Label htmlFor="pd-stock-inicial">Stock inicial</Label>
+              <Label htmlFor="pd-stock-inicial">Stock inicial en el mostrador</Label>
               <Input id="pd-stock-inicial" type="number" min="0" value={stockInicial} onChange={(e) => setStockInicial(e.target.value)} placeholder="0" />
+            </div>
+          )}
+          {!editing && (
+            <div className="space-y-1">
+              <Label htmlFor="pd-deposito">Cantidad en el depósito</Label>
+              <Input id="pd-deposito" type="number" min="0" value={enDeposito} onChange={(e) => setEnDeposito(e.target.value)} placeholder="0" />
+              <p className="text-xs text-muted-foreground">Si la mercadería recién llegó, cargala acá: queda guardada y después la pasás al mostrador.</p>
             </div>
           )}
           <div className="space-y-1">

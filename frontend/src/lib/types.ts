@@ -195,7 +195,10 @@ export interface ProductoBuffet {
   costo?: number | null;
   /** BUFFET (bebidas, comida) o ACCESORIO (paletas, pelotas…). */
   categoria?: 'BUFFET' | 'ACCESORIO';
-  stock: number; stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean;
+  stock: number;
+  /** Mercadería guardada en el depósito, sin pasar a un mostrador. */
+  stockDeposito?: number;
+  stockMinimo: number; enBotonera: boolean; orden: number; activo: boolean;
   /** Catálogo al que pertenece: null = el general; si no, el mostrador dueño (el tercero). */
   mostradorId?: string | null;
   /** Unidades de este producto asignadas al secundario. Solo en el catálogo general. */
@@ -331,3 +334,10 @@ export interface CanchaMostrador {
   jugadores?: number; esEntera?: boolean; grupo?: { id: string; nombre: string } | null;
 }
 export interface RendirCuentaResultado { cuenta: CuentaBuffet; ticketId: string; total: number; vuelto: number }
+
+/** Un movimiento del depósito: entra mercadería (camión), se pasa a un mostrador o se corrige un conteo. */
+export interface MovimientoDeposito {
+  id: string; tipo: 'INGRESO' | 'TRASLADO' | 'AJUSTE'; producto: string;
+  /** Cambio en el depósito: positivo entra, negativo sale. */
+  cantidad: number; destino: string | null; nota: string | null; creadoEn: string;
+}

@@ -10,10 +10,11 @@ import { buffetCajaService } from '../services/buffetCaja.service.js';
 import { buffetPinService } from '../services/buffetPin.service.js';
 import { buffetEntregaService } from '../services/buffetEntrega.service.js';
 import { buffetConciliacionService } from '../services/buffetConciliacion.service.js';
+import { buffetDepositoService } from '../services/buffetDeposito.service.js';
 import { mostradorService } from '../services/mostrador.service.js';
 import { buffetCuentaService } from '../services/buffetCuenta.service.js';
 import { buffetSecundarioService } from '../services/buffetSecundario.service.js';
-import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, sinCargoSchema, listarSinCargoSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema } from '../validators/buffet.schema.js';
+import { crearProductoSchema, actualizarProductoSchema, reponerSchema, ajustarStockSchema, cobrarSchema, sinCargoSchema, listarSinCargoSchema, listarProductosSchema, porCodigoSchema, setPinSchema, verificarPinSchema, entregarSchema, conciliarSchema, setActivoMostradorSchema, stockAsignadoSchema, abrirCuentaSchema, cuentaIdSchema, fijarCantidadSchema, rendirCuentaSchema, listarCuentasAdminSchema, ingresoDepositoSchema, trasladoDepositoSchema, ajustarDepositoSchema } from '../validators/buffet.schema.js';
 import { idParamSchema } from '../validators/reserva.schema.js';
 import { firmarTokenMostrador } from '../utils/mostradorToken.js';
 import { Forbidden, NotFound, Unauthorized } from '../utils/errors.js';
@@ -216,6 +217,29 @@ buffetRoutes.post('/productos/:id/ajustar-stock', authJwt, requireRole('ADMIN'),
     const adminId = (req as any).principal.adminId as string;
     const { stock, motivo } = (req as any).valid.body;
     res.json(await buffetProductoService.ajustarStock((req as any).valid.params.id, stock, motivo, adminId));
+  } catch (e) { next(e); }
+});
+
+// Depósito: la mercadería llega acá y de acá se pasa a cada mostrador. Solo el administrador.
+buffetRoutes.post('/deposito/ingresos', authJwt, requireRole('ADMIN'), validate(ingresoDepositoSchema), async (req, res, next) => {
+  try {
+    const { items, nota } = (req as any).valid.body;
+    res.json(await buffetDepositoService.ingresar(items, nota, (req as any).principal.adminId as string));
+  } catch (e) { next(e); }
+});
+buffetRoutes.post('/deposito/traslados', authJwt, requireRole('ADMIN'), validate(trasladoDepositoSchema), async (req, res, next) => {
+  try {
+    const { mostradorId, items } = (req as any).valid.body;
+    res.json(await buffetDepositoService.trasladar(mostradorId, items, (req as any).principal.adminId as string));
+  } catch (e) { next(e); }
+});
+buffetRoutes.get('/deposito/movimientos', authJwt, requireRole('ADMIN'), async (_req, res, next) => {
+  try { res.json(await buffetDepositoService.movimientos()); } catch (e) { next(e); }
+});
+buffetRoutes.post('/productos/:id/ajustar-deposito', authJwt, requireRole('ADMIN'), validate(ajustarDepositoSchema), async (req, res, next) => {
+  try {
+    const { cantidad, motivo } = (req as any).valid.body;
+    res.json(await buffetDepositoService.ajustar((req as any).valid.params.id, cantidad, motivo, (req as any).principal.adminId as string));
   } catch (e) { next(e); }
 });
 

@@ -82,6 +82,7 @@
     <tr><td><b>Academia por sector</b> <span class="mejora">MEJORA</span></td><td>Fútbol femenino, fútbol masculino y pádel. Cobro mensual editable mes por mes, y pádel con cobro clase por clase.</td><td>Operación → Academia</td></tr>
     <tr><td><b>Turnos fijos por mes</b> <span class="mejora">MEJORA</span></td><td>Un turno fijo puede cobrarse por mes (con el monto de cada mes editable). La lista avisa quién debe.</td><td>Programación → Turnos fijos</td></tr>
     <tr><td><b>Precio por partido</b> <span class="nuevo">NUEVO</span></td><td>Torneos, ligas y cancha abierta con su propio precio por partido, distinto al del turno, según el deporte y el tamaño de la cancha.</td><td>Configuración y Bloqueos</td></tr>
+    <tr><td><b>Depósito del buffet</b> <span class="nuevo">NUEVO</span></td><td>Guardar la mercadería que llega (un camión) en un depósito y pasarla después a cada mostrador, con historial de movimientos.</td><td>Operación → Buffet → Catálogo</td></tr>
     <tr><td><b>Costos y ganancia del buffet</b> <span class="nuevo">NUEVO</span></td><td>Cargar el costo de cada producto y ver cuánto se gana por unidad y en el cierre de caja.</td><td>Operación → Buffet → Catálogo</td></tr>
     <tr><td><b>Accesorios</b> <span class="nuevo">NUEVO</span></td><td>Paletas, pelotas y otros accesorios con costo y precio de venta, separados de lo que es comida y bebida.</td><td>Operación → Buffet → Catálogo</td></tr>
     <tr><td><b>Consumo sin cargo</b> <span class="nuevo">NUEVO</span></td><td>Registrar cortesías, regalos y consumo del personal: baja el stock pero no suma a la caja. Con un reporte completo.</td><td>Mostrador y Buffet → Sin cargo</td></tr>
@@ -320,6 +321,31 @@
     <li>En el <b>cierre de caja</b> y en las <b>analíticas</b> se muestra aparte cuánto se vendió en accesorios.</li>
   </ol>
   <figure class=""><img src="img/11-catalogo.png" alt="Catálogo del buffet con costo y ganancia, y filtros de accesorios"><figcaption>Catálogo del buffet con costo y ganancia, y filtros de accesorios</figcaption></figure>
+
+  <h3>Depósito: guardar la mercadería y pasarla a cada mostrador <span class="nuevo">NUEVO</span></h3>
+  <span class="donde">Operación → Buffet → Catálogo</span>
+  <p>Cuando llega mercadería (por ejemplo, un camión de bebidas) ya no hace falta cargarla directo en un mostrador: se guarda en el <b>depósito</b> y después se va pasando a cada mostrador, según lo que haga falta.</p>
+  <ol>
+    <li>Arriba del catálogo está el recuadro <b>"Depósito"</b>. Tocá <b>"Ingresar mercadería"</b>.</li>
+    <li>Elegí cada producto y la cantidad que llegó. Con <b>"Agregar otro producto"</b> sumás todas las líneas del camión. Podés escribir una nota (proveedor, fecha).</li>
+    <li>Tocá <b>"Guardar en el depósito"</b>. La mercadería queda guardada, todavía sin estar en ningún mostrador.</li>
+  </ol>
+  <figure class=""><img src="img/19-deposito-ingreso.png" alt="Ingresar mercadería al depósito"><figcaption>Un camión con dos productos entrando al depósito</figcaption></figure>
+  <p>Para llevarla a un mostrador:</p>
+  <ol>
+    <li>Tocá <b>"Pasar a un mostrador"</b> y elegí el mostrador (Principal o Secundario; el mostrador tercero se maneja desde su propia pantalla).</li>
+    <li>Elegí los productos y las cantidades. Solo aparecen los que tienen mercadería en el depósito, y el sistema no deja pasar más de lo que hay.</li>
+    <li>Tocá <b>"Pasar al mostrador"</b>. Se descuenta del depósito y queda disponible para vender en ese mostrador. Si es el secundario, queda registrado como una entrega.</li>
+  </ol>
+  <figure class=""><img src="img/20-deposito-traslado.png" alt="Pasar mercadería del depósito a un mostrador"><figcaption>Pasando mercadería del depósito al mostrador secundario</figcaption></figure>
+  <ul>
+    <li>En el catálogo hay una columna nueva, <b>"Depósito"</b>, con lo que tiene guardado cada producto.</li>
+    <li>Al crear un producto nuevo podés cargar directamente la <b>cantidad en el depósito</b>.</li>
+    <li>"Últimos movimientos" muestra lo que entró y lo que se pasó, con fecha. Si al contar el depósito la cantidad no coincide, tocá el producto y usá <b>"Contar el depósito"</b>: queda registrado.</li>
+  </ul>
+  <figure class=""><img src="img/21-deposito-panel.png" alt="Recuadro del depósito con los últimos movimientos"><figcaption>Recuadro del depósito con los últimos movimientos</figcaption></figure>
+  <div class="caja imp"><span class="et">Para tener en cuenta</span>
+    El aviso de stock bajo suma lo que hay en los mostradores <b>y</b> en el depósito: si el mostrador se quedó sin nada pero en el depósito hay para reponer, no avisa. Lo que ya estaba cargado en los mostradores antes de esta actualización sigue igual; el depósito arranca en cero. Solo el administrador maneja el depósito.</div>
 </section>
 
 <section class="pag salto">
@@ -414,6 +440,8 @@
     <tr><td>Cambiar lo que vale un partido de torneo o cancha abierta</td><td>Configuración → "Precios por partido" → elegir evento, deporte y tamaño → poner el monto → "Guardar precio".</td></tr>
     <tr><td>Cargar un torneo con varios partidos</td><td>Bloqueos → "Nuevo bloqueo" → motivo Torneo → fecha y horario → "Cantidad de partidos" (el valor se completa solo).</td></tr>
     <tr><td>Ver quién debe un turno fijo</td><td>Turnos fijos → buscar la etiqueta naranja "DEBE".</td></tr>
+    <tr><td>Guardar la mercadería que llegó en el depósito</td><td>Buffet → Catálogo → "Ingresar mercadería" → productos y cantidades → "Guardar en el depósito".</td></tr>
+    <tr><td>Pasar mercadería del depósito a un mostrador</td><td>Buffet → Catálogo → "Pasar a un mostrador" → elegir mostrador, productos y cantidades.</td></tr>
     <tr><td>Cargar el costo de un producto</td><td>Buffet → Catálogo → editar el producto → campo "Costo".</td></tr>
     <tr><td>Regalar o invitar algo del buffet</td><td>Mostrador → armar el pedido → "Sin cargo" → motivo → "Entregar".</td></tr>
     <tr><td>Saber cuánto se regaló en el mes</td><td>Buffet → Sin cargo → elegir fechas → "Ver" (o "Descargar PDF").</td></tr>

@@ -18,7 +18,7 @@ async function run(fn: () => Promise<unknown>): Promise<Result> {
 
 type ProductoInput = {
   nombre: string; codigoBarra?: string | null; precio: number; costo?: number | null; categoria?: 'BUFFET' | 'ACCESORIO';
-  stock?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
+  stock?: number; stockDeposito?: number; stockMinimo?: number; enBotonera?: boolean; orden?: number; activo?: boolean;
   /** Catálogo propio (el tercero). Sin esto, el producto es del general. */
   mostradorId?: string;
 };
@@ -54,4 +54,18 @@ export async function setActivoMostrador(mostradorId: string, activo: boolean): 
   return run(() => apiFetch(`/buffet/mostradores/${mostradorId}`, {
     method: 'PATCH', body: JSON.stringify({ activo }),
   }));
+}
+
+// Depósito: la mercadería llega al depósito y desde ahí se pasa a cada mostrador.
+export type LineaDeposito = { productoId: string; cantidad: number };
+
+export async function ingresarDeposito(items: LineaDeposito[], nota?: string): Promise<Result> {
+  return run(() => apiFetch('/buffet/deposito/ingresos', { method: 'POST', body: JSON.stringify({ items, nota: nota || undefined }) }));
+}
+export async function pasarDeDeposito(mostradorId: string, items: LineaDeposito[]): Promise<Result> {
+  return run(() => apiFetch('/buffet/deposito/traslados', { method: 'POST', body: JSON.stringify({ mostradorId, items }) }));
+}
+// Conteo físico: deja el depósito de un producto en la cantidad exacta.
+export async function ajustarDeposito(id: string, cantidad: number, motivo?: string): Promise<Result> {
+  return run(() => apiFetch(`/buffet/productos/${id}/ajustar-deposito`, { method: 'POST', body: JSON.stringify({ cantidad, motivo: motivo || undefined }) }));
 }

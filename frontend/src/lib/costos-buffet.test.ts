@@ -28,6 +28,10 @@ describe('resumenCostos', () => {
     ]);
     expect(r).toEqual({ stockACosto: 11000, stockAPrecio: 20000, gananciaPotencial: 9000, sinCosto: 1 });
   });
+  it('valoriza también lo que hay en el depósito', () => {
+    const r = resumenCostos([{ ...p({ stock: 10 }), stockDeposito: 20 }]); // 30 u: costo 27.000, precio 45.000
+    expect(r).toEqual({ stockACosto: 27000, stockAPrecio: 45000, gananciaPotencial: 18000, sinCosto: 0 });
+  });
   it('lista vacía', () => {
     expect(resumenCostos([])).toEqual({ stockACosto: 0, stockAPrecio: 0, gananciaPotencial: 0, sinCosto: 0 });
   });

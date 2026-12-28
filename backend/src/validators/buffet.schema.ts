@@ -11,6 +11,8 @@ export const crearProductoSchema = z.object({
     costo: z.coerce.number().nonnegative().max(99999999.99).nullable().optional(),
     categoria: z.enum(['BUFFET', 'ACCESORIO']).optional(),
     stock: z.coerce.number().int().nonnegative().optional(),
+    /** Mercadería que llega y se guarda en el depósito en vez de ir a un mostrador. */
+    stockDeposito: z.coerce.number().int().nonnegative().optional(),
     stockMinimo: z.coerce.number().int().nonnegative().optional(),
     enBotonera: z.boolean().optional(),
     orden: z.coerce.number().int().optional(),
@@ -144,4 +146,18 @@ export const listarSinCargoSchema = z.object({
     motivo: motivoSinCargo.optional(),
   }),
   params: empty,
+});
+
+const lineasDeposito = z.array(z.object({ productoId: z.string().min(1), cantidad: z.coerce.number().int().positive() })).min(1, 'Elegí al menos un producto');
+export const ingresoDepositoSchema = z.object({
+  body: z.object({ items: lineasDeposito, nota: z.string().trim().max(200).optional() }),
+  query: empty, params: empty,
+});
+export const trasladoDepositoSchema = z.object({
+  body: z.object({ mostradorId: z.string().min(1), items: lineasDeposito }),
+  query: empty, params: empty,
+});
+export const ajustarDepositoSchema = z.object({
+  body: z.object({ cantidad: z.coerce.number().int().nonnegative(), motivo: z.string().trim().max(200).optional() }),
+  query: empty, params: idParam,
 });

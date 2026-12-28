@@ -1,4 +1,4 @@
-interface Producto { precio: number | string; costo?: number | null; stock: number; activo: boolean }
+interface Producto { precio: number | string; costo?: number | null; stock: number; stockDeposito?: number; activo: boolean }
 
 /** Ganancia por unidad y margen sobre el precio (en %, entero). null si el producto no tiene costo cargado. */
 export function margenProducto(p: Pick<Producto, 'precio' | 'costo'>): { ganancia: number; porcentaje: number } | null {
@@ -17,8 +17,9 @@ export function resumenCostos(productos: Producto[]): { stockACosto: number; sto
   for (const p of productos) {
     if (!p.activo) continue;
     if (p.costo == null) { sinCosto++; continue; }
-    stockACosto += p.stock * p.costo;
-    stockAPrecio += p.stock * Number(p.precio);
+    const unidades = p.stock + (p.stockDeposito ?? 0);
+    stockACosto += unidades * p.costo;
+    stockAPrecio += unidades * Number(p.precio);
   }
   return { stockACosto, stockAPrecio, gananciaPotencial: stockAPrecio - stockACosto, sinCosto };
 }
