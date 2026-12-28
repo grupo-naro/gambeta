@@ -81,6 +81,7 @@
     <tr><td><b>Resultado</b> <span class="nuevo">NUEVO</span></td><td>Una pestaña que junta lo que entró, lo que costó la mercadería y lo gastado, y dice cuánto quedó.</td><td>Analíticas → Resultado</td></tr>
     <tr><td><b>Academia por sector</b> <span class="mejora">MEJORA</span></td><td>Fútbol femenino, fútbol masculino y pádel. Cobro mensual editable mes por mes, y pádel con cobro clase por clase.</td><td>Operación → Academia</td></tr>
     <tr><td><b>Turnos fijos por mes</b> <span class="mejora">MEJORA</span></td><td>Un turno fijo puede cobrarse por mes (con el monto de cada mes editable). La lista avisa quién debe.</td><td>Programación → Turnos fijos</td></tr>
+    <tr><td><b>Precio por partido</b> <span class="nuevo">NUEVO</span></td><td>Torneos, ligas y cancha abierta con su propio precio por partido, distinto al del turno, según el deporte y el tamaño de la cancha.</td><td>Configuración y Bloqueos</td></tr>
     <tr><td><b>Costos y ganancia del buffet</b> <span class="nuevo">NUEVO</span></td><td>Cargar el costo de cada producto y ver cuánto se gana por unidad y en el cierre de caja.</td><td>Operación → Buffet → Catálogo</td></tr>
     <tr><td><b>Accesorios</b> <span class="nuevo">NUEVO</span></td><td>Paletas, pelotas y otros accesorios con costo y precio de venta, separados de lo que es comida y bebida.</td><td>Operación → Buffet → Catálogo</td></tr>
     <tr><td><b>Consumo sin cargo</b> <span class="nuevo">NUEVO</span></td><td>Registrar cortesías, regalos y consumo del personal: baja el stock pero no suma a la caja. Con un reporte completo.</td><td>Mostrador y Buffet → Sin cargo</td></tr>
@@ -354,6 +355,20 @@
 <section class="pag salto">
   <h2>9. Otros cambios</h2>
 
+  <h3>Precio por partido de torneos, ligas y cancha abierta <span class="nuevo">NUEVO</span></h3>
+  <span class="donde">Configuración → Precios por partido, y Programación → Bloqueos</span>
+  <p>Un partido de torneo, liga o cancha abierta no vale lo mismo que un turno. Ahora cada uno tiene su precio, separado por <b>deporte</b> y por <b>tamaño de cancha</b> (por ejemplo, la cancha de 9 puede valer distinto).</p>
+  <ol>
+    <li>Entrá a <b>Configuración → Precios por partido</b>.</li>
+    <li>Elegí el <b>evento</b> (torneo/liga o cancha abierta), el <b>deporte</b>, el <b>tamaño</b> (o "Todos") y escribí lo que vale <b>cada partido</b>. Tocá <b>"Guardar precio"</b>.</li>
+    <li>Para cambiar un precio, cargalo de nuevo con el mismo evento, deporte y tamaño: se corrige. Para sacarlo, tocá <b>"Quitar"</b>.</li>
+  </ol>
+  <figure class=""><img src="img/17-precios-partido.png" alt="Lista de precios por partido"><figcaption>Lista de precios por partido (ejemplo)</figcaption></figure>
+  <p>Después, al cargar un <b>bloqueo</b> de tipo Torneo o Cancha abierta en una fecha, aparece <b>"Cantidad de partidos"</b>. Con eso el <b>valor del evento se completa solo</b> (precio por partido × cantidad). Si hace falta, el valor se puede corregir a mano antes de guardar.</p>
+  <figure class=""><img src="img/18-bloqueo-partidos.png" alt="Bloqueo con cantidad de partidos"><figcaption>4 partidos a $35.000 = $140.000, completado solo</figcaption></figure>
+  <div class="caja imp"><span class="et">Para tener en cuenta</span>
+    Los torneos y ligas se cargan con el motivo <b>"Torneo"</b>. Si para esa cancha no hay un precio cargado, el sistema avisa y el valor se escribe a mano. El precio del turno normal no cambia.</div>
+
   <h3>Caja <span class="mejora">MEJORA</span></h3>
   <span class="donde">Operación → Caja</span>
   <p>La caja suma un cuadro nuevo: <b>"Sponsors"</b>, junto a Turnos, Cuotas, Abonos, Eventos y Academia. El total sigue sumando todo.</p>
@@ -396,6 +411,8 @@
     <tr><td>Cobrarle a un alumno de pádel por clase</td><td>Academia → clase de pádel → "Cobro por clase" → poner monto en la fecha y registrar el pago.</td></tr>
     <tr><td>Cambiar el monto de un mes de la academia</td><td>Academia → "Cobros por mes" → editar el monto de ese mes.</td></tr>
     <tr><td>Pasar un turno fijo que ya tengo a cobro por mes</td><td>Turnos fijos → tocar el turno → "Pasar a cobro por mes" → valor y período.</td></tr>
+    <tr><td>Cambiar lo que vale un partido de torneo o cancha abierta</td><td>Configuración → "Precios por partido" → elegir evento, deporte y tamaño → poner el monto → "Guardar precio".</td></tr>
+    <tr><td>Cargar un torneo con varios partidos</td><td>Bloqueos → "Nuevo bloqueo" → motivo Torneo → fecha y horario → "Cantidad de partidos" (el valor se completa solo).</td></tr>
     <tr><td>Ver quién debe un turno fijo</td><td>Turnos fijos → buscar la etiqueta naranja "DEBE".</td></tr>
     <tr><td>Cargar el costo de un producto</td><td>Buffet → Catálogo → editar el producto → campo "Costo".</td></tr>
     <tr><td>Regalar o invitar algo del buffet</td><td>Mostrador → armar el pedido → "Sin cargo" → motivo → "Entregar".</td></tr>
