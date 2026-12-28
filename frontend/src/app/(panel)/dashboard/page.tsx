@@ -1,4 +1,4 @@
-import { DollarSign, CalendarDays, Trophy, Eye, Users } from 'lucide-react';
+import { DollarSign, CalendarDays, Trophy, Eye, Users, Wallet } from 'lucide-react';
 import { requireAdmin } from '@/lib/require-admin';
 import { apiFetch } from '@/lib/api';
 import type { AcademiaResumen, BuffetResumen, ResultadoResumen, Cancha, Config, IngresoDia, OcupacionCelda, HorarioPico, Origenes, ReservasResumen } from '@/lib/types';
@@ -117,7 +117,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   }
 
   const [ingresos, reservas, canchasTop, canchas, horarios, ingresosDia, ocupacion, config, origenes] = await Promise.all([
-    safe(apiFetch<{ total: number }>(`/analytics/ingresos?${qs}`), { total: 0 }),
+    safe(apiFetch<{ total: number; porCobrar: number }>(`/analytics/ingresos?${qs}`), { total: 0, porCobrar: 0 }),
     safe(apiFetch<ReservasResumen>(`/analytics/reservas?${qs}`), { total: 0, proximas: 0, canceladas: 0, esperandoSena: 0, porDeporte: { futbol: 0, padel: 0 }, porOrigen: { sueltas: 0, abonos: 0, socios: 0 } }),
     safe(apiFetch<{ canchaId: string; reservas: number }[]>(`/analytics/canchas-top?${qs}`), []),
     safe(apiFetch<Cancha[]>('/canchas'), []),
@@ -136,9 +136,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      {encabezado(<DescargarPdf vista="canchas" datos={{ ingresos: Number(ingresos.total), reservas, canchaTop: topNombre, ingresosPorDia: ingresosDia }} periodo={periodoPdf} />)}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <MetricCard title="Ingresos del período" value={money(ingresos.total)} hint="Reservas confirmadas/completadas" Icon={DollarSign} />
+      {encabezado(<DescargarPdf vista="canchas" datos={{ ingresos: Number(ingresos.total), porCobrar: Number(ingresos.porCobrar), reservas, canchaTop: topNombre, ingresosPorDia: ingresosDia }} periodo={periodoPdf} />)}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard title="Cobrado en el período" value={money(ingresos.total)} hint="Es el mismo total que muestra la Caja" Icon={DollarSign} />
+        <MetricCard title="Por cobrar" value={money(ingresos.porCobrar)} hint="Turnos ya jugados con saldo pendiente" Icon={Wallet} />
         <MetricCard title="Reservas del período" value={String(reservas.total)} hint="Turnos ya usados (terminó su horario)" Icon={CalendarDays} />
         <MetricCard title="Cancha más reservada" value={topNombre} Icon={Trophy} />
       </div>

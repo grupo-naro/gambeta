@@ -24,12 +24,24 @@ function sumarMesesYm(ym: string, n: number): string {
 }
 
 export const analyticsService = {
-  async ingresos(desde: Date, hasta: Date) {
-    const agg = await prisma.reserva.aggregate({
-      _sum: { monto: true },
-      where: { estado: { in: [...ACTIVE] }, fechaInicio: { gte: desde, lt: hasta } },
-    });
-    return { total: agg._sum.monto ?? 0 };
+  /**
+   * Lo COBRADO en el período, por la fecha en que se cobró: el mismo número que da la Caja para esas fechas
+   * (turnos, abonos, cuotas, eventos, academia y sponsors). Antes sumaba el precio de los turnos por su fecha,
+   * y por eso no coincidía con la caja: contaba turnos sin cobrar o cobrados en otro mes.
+   *
+   * `porCobrar` es lo que falta cobrar de los turnos YA JUGADOS del período (terminó su horario): el precio del
+   * turno menos lo cobrado, sin contar los turnos de más. Los turnos que todavía no se jugaron no cuentan.
+   */
+  async ingresos(desde: Date, hasta: Date, ahora: Date = new Date()) {
+    const [cobrado, jugados] = await Promise.all([
+      prisma.cobro.aggregate({ _sum: { monto: true }, where: { creadoEn: { gte: desde, lt: hasta } } }),
+      prisma.reserva.findMany({
+        where: { estado: { in: [...ACTIVE] }, fechaInicio: { gte: desde, lt: hasta }, fechaFin: { lte: ahora } },
+        select: { monto: true, cobros: { select: { monto: true } } },
+      }),
+    ]);
+    const porCobrar = jugados.reduce((a, r) => a + Math.max(0, Number(r.monto) - r.cobros.reduce((x, c) => x + Number(c.monto), 0)), 0);
+    return { total: redondear(Number(cobrado._sum.monto ?? 0)), porCobrar: redondear(porCobrar) };
   },
 
   /**
@@ -427,12 +439,16 @@ export const analyticsService = {
     return { total: { cobrado, porMedio, debe: debeTotal, entrenamientos: entrenamientos.length, porSector }, entrenamientos };
   },
 
+  /**
+   * Lo cobrado por día (hora argentina), igual que la caja. `Cobro.creadoEn` es un timestamp SIN zona (se guarda
+   * en UTC), a diferencia de `Reserva.fechaInicio`: primero se lo marca como UTC y recién ahí se pasa a Argentina.
+   */
   ingresosPorDia(desde: Date, hasta: Date) {
     return prisma.$queryRaw<Array<{ fecha: string; total: number }>>`
-      SELECT to_char(("fechaInicio" AT TIME ZONE 'America/Argentina/Buenos_Aires')::date, 'YYYY-MM-DD') AS fecha,
+      SELECT to_char((("creadoEn" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Argentina/Buenos_Aires')::date, 'YYYY-MM-DD') AS fecha,
              SUM("monto")::float8 AS total
-      FROM "Reserva"
-      WHERE estado IN ('CONFIRMADA','COMPLETADA') AND "fechaInicio" >= ${desde} AND "fechaInicio" < ${hasta}
+      FROM "Cobro"
+      WHERE "creadoEn" >= ${desde} AND "creadoEn" < ${hasta}
       GROUP BY 1 ORDER BY 1`;
   },
 

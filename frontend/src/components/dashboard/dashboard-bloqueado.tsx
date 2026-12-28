@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { DollarSign, CalendarDays, Trophy, Eye, Lock } from 'lucide-react';
+import { DollarSign, CalendarDays, Trophy, Eye, Lock, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,8 +37,9 @@ export function DashboardBloqueado() {
         <p className="mt-1 text-sm text-neutral-600">Resumen del complejo.</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-        <MetricCard title="Ingresos del período" value={OCULTO} Icon={DollarSign} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+        <MetricCard title="Cobrado en el período" value={OCULTO} Icon={DollarSign} />
+        <MetricCard title="Por cobrar" value={OCULTO} Icon={Wallet} />
         <MetricCard title="Reservas del período" value={OCULTO} Icon={CalendarDays} />
         <MetricCard title="Cancha más reservada" value={OCULTO} Icon={Trophy} />
       </div>

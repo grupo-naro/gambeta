@@ -69,6 +69,7 @@ describe('generación del PDF', () => {
   it('el PDF de canchas es un PDF válido', () => {
     const doc = pdfCanchas({
       ingresos: 5000000,
+      porCobrar: 320000,
       reservas: { total: 120, proximas: 5, canceladas: 3, esperandoSena: 1, porDeporte: { futbol: 90, padel: 30 }, porOrigen: { sueltas: 60, abonos: 50, socios: 10 } },
       canchaTop: 'Cancha 1',
       ingresosPorDia: [{ fecha: '2026-11-08', total: 100000 }, { fecha: '2026-11-07', total: 250000 }],

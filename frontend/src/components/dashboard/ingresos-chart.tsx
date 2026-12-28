@@ -7,10 +7,10 @@ const money = (n: number) => '$' + Number(n || 0).toLocaleString('es-AR');
 export function IngresosChart({ data }: { data: { fecha: string; total: number }[] }) {
   return (
     <Card>
-      <CardHeader><CardTitle className="text-sm font-medium text-neutral-600">Ingresos por día</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-sm font-medium text-neutral-600">Cobrado por día</CardTitle></CardHeader>
       <CardContent className="h-64">
         {data.length === 0 ? (
-          <p className="text-sm text-neutral-500">Sin ingresos en el período.</p>
+          <p className="text-sm text-neutral-500">Sin cobros en el período.</p>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>

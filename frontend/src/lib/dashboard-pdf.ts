@@ -150,7 +150,10 @@ export function pdfAcademia(a: AcademiaResumen, p: PeriodoPdf): jsPDF {
 
 /** Lo que muestra la vista Canchas, ya resuelto (el PDF no vuelve a pedir nada al servidor). */
 export interface DatosCanchasPdf {
+  /** Lo cobrado en el período (igual que la Caja). */
   ingresos: number;
+  /** Lo que falta cobrar de los turnos ya jugados. */
+  porCobrar: number;
   reservas: ReservasResumen;
   canchaTop: string;
   ingresosPorDia: IngresoDia[];
@@ -165,11 +168,12 @@ export function pdfCanchas(d: DatosCanchasPdf, p: PeriodoPdf): jsPDF {
   autoTable(doc, {
     ...estiloTabla, startY: y, theme: 'plain', styles: { fontSize: 10 },
     body: [
-      ['Ingresos del período', money(d.ingresos)],
+      ['Cobrado en el período (igual que la Caja)', money(d.ingresos)],
+      ['Por cobrar (turnos ya jugados)', money(d.porCobrar)],
       ['Reservas del período', String(d.reservas.total)],
       ['Cancha más reservada', d.canchaTop],
     ],
-    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 55 } },
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 75 } },
   });
 
   y = subtitulo(doc, 'Detalle de reservas', finTabla(doc) + 8);
@@ -182,14 +186,14 @@ export function pdfCanchas(d: DatosCanchasPdf, p: PeriodoPdf): jsPDF {
   doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(...GRIS);
   doc.text('El total cuenta solo los turnos que ya se usaron. Las próximas, canceladas y las que esperan seña no cuentan.', 14, finTabla(doc) + 6);
 
-  y = subtitulo(doc, 'Ingresos por día', finTabla(doc) + 14);
+  y = subtitulo(doc, 'Cobrado por día', finTabla(doc) + 14);
   const dias = [...d.ingresosPorDia].sort((a, b) => b.fecha.localeCompare(a.fecha));
   if (dias.length === 0) {
-    doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...GRIS).text('Sin ingresos en el período.', 14, y + 6);
+    doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...GRIS).text('Sin cobros en el período.', 14, y + 6);
   } else {
     autoTable(doc, {
       ...estiloTabla, startY: y,
-      head: [['Día', 'Ingresos']],
+      head: [['Día', 'Cobrado']],
       body: dias.map((x) => [etiquetaDia(x.fecha), money(Number(x.total))]),
       columnStyles: { 1: { halign: 'right' } },
     });

@@ -15,20 +15,22 @@ beforeEach(async () => {
   await resetTables();
   canchaId = (await getPrisma().cancha.create({ data: { nombre: 'C', tipo: 'f5', precioHora: 1000 } })).id;
   const cl = await getPrisma().cliente.create({ data: { nombre: 'J', whatsapp: '+1' } });
-  await getPrisma().reserva.create({ data: {
+  const r = await getPrisma().reserva.create({ data: {
     canchaId, clienteId: cl.id, estado: 'CONFIRMADA', esContacto: true, monto: 1000,
     fechaInicio: new Date('2026-06-12T22:00:00.000Z'), fechaFin: new Date('2026-06-12T23:00:00.000Z'),
   }});
+  // El turno se cobró entero ese mismo día: las analíticas de ingresos suman lo cobrado (como la caja).
+  await getPrisma().cobro.create({ data: { reservaId: r.id, monto: 1000, medio: 'EFECTIVO', creadoEn: new Date('2026-06-12T22:30:00.000Z') } });
 });
 
 describe('analytics', () => {
-  it('ingresos sums confirmed/completed reservas', async () => {
-    const res = await supertest(app).get('/analytics/ingresos').set('authorization', `Bearer ${token}`);
+  it('ingresos suma lo cobrado en el período', async () => {
+    const res = await supertest(app).get('/analytics/ingresos?desde=2026-06-10&hasta=2026-06-15').set('authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(Number(res.body.total)).toBe(1000);
   });
   it('canchas-top returns the cancha with its count', async () => {
-    const res = await supertest(app).get('/analytics/canchas-top').set('authorization', `Bearer ${token}`);
+    const res = await supertest(app).get('/analytics/canchas-top?desde=2026-06-10&hasta=2026-06-15').set('authorization', `Bearer ${token}`);
     expect(res.body[0].canchaId).toBe(canchaId);
     expect(Number(res.body[0].reservas)).toBe(1);
   });
